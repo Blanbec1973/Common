@@ -2,6 +2,7 @@ package org.heyner.common.infrastructure.config;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.heyner.common.application.port.out.ConfigurationPort;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -16,7 +17,7 @@ import java.util.Properties;
  * @version 4.0
  * @since 3.0
  */
-public class Parameter {
+public class Parameter implements ConfigurationPort {
     private final Properties prop;
     private static final Logger logger = LogManager.getLogger(Parameter.class);
 
@@ -66,6 +67,7 @@ public class Parameter {
      * @param nomProperty Le nom de la propriété à récupérer
      * @return La valeur de la propriété, ou null si elle n'existe pas ou si le paramètre est invalide
      */
+    @Override
     public String getProperty(String nomProperty) {
         if (nomProperty == null || nomProperty.trim().isEmpty()) {
             logger.warn("Nom de propriété null ou vide fourni à getProperty()");

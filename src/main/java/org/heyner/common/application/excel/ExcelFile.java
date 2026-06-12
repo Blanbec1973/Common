@@ -7,6 +7,9 @@ import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFFormulaEvaluator;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.heyner.common.application.model.CopySheetRequest;
+import org.heyner.common.application.model.DeleteFirstLineRequest;
+import org.heyner.common.application.port.in.WorkbookLifecycleUseCase;
 import org.heyner.common.infrastructure.excel.ExcelSheetCopier;
 import org.heyner.common.infrastructure.excel.ExcelSheetModifier;
 import org.heyner.common.shared.exception.ExcelWriteException;
@@ -28,7 +31,7 @@ import java.io.IOException;
  * @since 3.0
  */
 @SuppressWarnings("unused")
-public class ExcelFile implements AutoCloseable {
+public class ExcelFile implements WorkbookLifecycleUseCase {
     private static final Logger logger = LogManager.getLogger(ExcelFile.class);
     private final Workbook workbook;
     private final ExcelReader reader;
@@ -45,6 +48,7 @@ public class ExcelFile implements AutoCloseable {
      * @throws IOException si le fichier n'existe pas ou ne peut pas être ouvert
      * @throws IllegalArgumentException si le chemin est null ou vide
      */
+    @Deprecated
     public static ExcelFile open(String path) throws IOException {
         if (path == null || path.trim().isEmpty()) {
             throw new IllegalArgumentException("Le chemin du fichier ne peut pas être null ou vide");
@@ -60,6 +64,7 @@ public class ExcelFile implements AutoCloseable {
      * @throws IOException si le fichier ne peut pas être créé
      * @throws IllegalArgumentException si le chemin est null ou vide
      */
+    @Deprecated
     public static ExcelFile create(String path) throws IOException {
         if (path == null || path.trim().isEmpty()) {
             throw new IllegalArgumentException("Le chemin du fichier ne peut pas être null ou vide");
@@ -110,8 +115,8 @@ public class ExcelFile implements AutoCloseable {
      *
      * @throws ExcelWriteException en cas d'erreur d'écriture
      */
-    public void writeFichierExcel() throws ExcelWriteException {
-        writer.writeFichierExcel();
+    public void save() throws ExcelWriteException {
+        writer.save();
     }
 
     /**
@@ -200,19 +205,20 @@ public class ExcelFile implements AutoCloseable {
     /**
      * Supprime la première ligne si elle contient la chaîne spécifiée.
      *
-     * @param sheet Le nom de la feuille
-     * @param string La chaîne à rechercher dans la première cellule
+     * @param request Paramètre de la fonction de suppression de la première ligne d'une feuille.
      * @throws IllegalArgumentException si les paramètres sont invalides
      */
-    public void deleteFirstLineContaining(String sheet, String string) {
-        if (sheet == null || sheet.trim().isEmpty()) {
-            throw new IllegalArgumentException(Messages.NULL_OU_VIDE);
-        }
-        if (string == null) {
-            throw new IllegalArgumentException("La chaîne de recherche ne peut pas être null");
+    public void deleteFirstLineContaining(DeleteFirstLineRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("La requête ne peut pas être null");
         }
 
-        sheetModifier.deleteFirstLineContaining(workbook.getSheet(sheet), string);
+        Sheet sheet = workbook.getSheet(request.sheetName());
+        if (sheet == null) {
+            throw new IllegalArgumentException("La feuille n'existe pas : " + request.sheetName());
+        }
+
+        sheetModifier.deleteFirstLineContaining(sheet, request.searchValue());
     }
 
     /**
@@ -278,7 +284,6 @@ public class ExcelFile implements AutoCloseable {
     /**
      * Ferme le fichier Excel et libère les ressources.
      *
-     * @throws IOException en cas d'erreur de fermeture
      */
     @Override
     public void close() throws IOException {
@@ -302,15 +307,15 @@ public class ExcelFile implements AutoCloseable {
     /**
      * Copie le contenu d'une feuille vers une autre.
      *
-     * @param sheetIn La feuille source
-     * @param sheetOut La feuille destination
-     * @param ignoreFirstLine true pour ignorer la première ligne lors de la copie
-     * @param rowOffset L'offset de ligne pour le départ de la copie
+     * @param request LEs paramètres de copie de la feuille
      * @return Le numéro de la dernière ligne copiée
      * @throws IllegalArgumentException si les paramètres sont invalides
      */
-    public Integer copySheet(Sheet sheetIn, Sheet sheetOut, boolean ignoreFirstLine, int rowOffset) {
-        return sheetCopier.copySheet(sheetIn, sheetOut, ignoreFirstLine, rowOffset);
+    public Integer copySheet(CopySheetRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("La requête de copie de feuille ne peut pas être null");
+        }
+        return sheetCopier.copySheet(request);
 
     }
 

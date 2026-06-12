@@ -3,6 +3,7 @@ package org.heyner.common.infrastructure.excel;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.heyner.common.application.model.CopySheetRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -156,7 +157,7 @@ class ExcelSheetCopierTest {
         sourceRow1.createCell(0).setCellValue("Data1");
         sourceRow1.createCell(1).setCellValue("Value1");
 
-        Integer lastRow = sheetCopier.copySheet(sourceSheet, destSheet, false, 0);
+        Integer lastRow = sheetCopier.copySheet(new CopySheetRequest(sourceSheet, destSheet, false, 0));
 
         assertEquals("Header", destSheet.getRow(0).getCell(0).getStringCellValue());
         assertEquals("Data1", destSheet.getRow(1).getCell(0).getStringCellValue());
@@ -174,7 +175,7 @@ class ExcelSheetCopierTest {
         Row sourceRow2 = sourceSheet.createRow(2);
         sourceRow2.createCell(0).setCellValue("Data2");
 
-        Integer lastRow = sheetCopier.copySheet(sourceSheet, destSheet, true, 0);
+        Integer lastRow = sheetCopier.copySheet(new CopySheetRequest(sourceSheet, destSheet, true, 0));
 
         assertEquals("Data1", destSheet.getRow(0).getCell(0).getStringCellValue());
         assertEquals("Data2", destSheet.getRow(1).getCell(0).getStringCellValue());
@@ -189,7 +190,7 @@ class ExcelSheetCopierTest {
         Row destRow0 = destSheet.createRow(0);
         destRow0.createCell(0).setCellValue("Existing");
 
-        sheetCopier.copySheet(sourceSheet, destSheet, false, 1);
+        sheetCopier.copySheet(new CopySheetRequest(sourceSheet, destSheet, false, 1));
 
         assertEquals("Existing", destSheet.getRow(0).getCell(0).getStringCellValue());
         assertEquals("Data", destSheet.getRow(1).getCell(0).getStringCellValue());
@@ -201,27 +202,27 @@ class ExcelSheetCopierTest {
             sourceSheet.createRow(i).createCell(0).setCellValue("Row" + i);
         }
 
-        Integer lastRow = sheetCopier.copySheet(sourceSheet, destSheet, false, 0);
+        Integer lastRow = sheetCopier.copySheet(new CopySheetRequest(sourceSheet, destSheet, false, 0));
 
         assertEquals(5, lastRow);
     }
 
     @Test
-    void copySheetThrowsExceptionWhenSourceSheetIsNull() {
+    void copySheetRequestThrowsExceptionWhenSourceSheetIsNull() {
         assertThrows(IllegalArgumentException.class,
-            () -> sheetCopier.copySheet(null, destSheet, false, 0));
+            () -> new CopySheetRequest(null, destSheet, false, 0));
     }
 
     @Test
-    void copySheetThrowsExceptionWhenDestSheetIsNull() {
+    void copySheetRequestThrowsExceptionWhenDestSheetIsNull() {
         assertThrows(IllegalArgumentException.class,
-            () -> sheetCopier.copySheet(sourceSheet, null, false, 0));
+            () -> new CopySheetRequest(sourceSheet, null, false, 0));
     }
 
     @Test
-    void copySheetThrowsExceptionWhenRowOffsetIsNegative() {
+    void copySheetRequestThrowsExceptionWhenRowOffsetIsNegative() {
         assertThrows(IllegalArgumentException.class,
-            () -> sheetCopier.copySheet(sourceSheet, destSheet, false, -1));
+            () -> new CopySheetRequest(sourceSheet, destSheet, false, -1));
     }
 
     @Test
@@ -232,7 +233,7 @@ class ExcelSheetCopierTest {
         sourceRow.createCell(2).setCellValue(true);
         sourceRow.createCell(3).setCellFormula("A1");
 
-        Integer lastRow = sheetCopier.copySheet(sourceSheet, destSheet, false, 0);
+        Integer lastRow = sheetCopier.copySheet(new CopySheetRequest(sourceSheet, destSheet, false, 0));
 
         assertEquals("String", destSheet.getRow(0).getCell(0).getStringCellValue());
         assertEquals(123.45, destSheet.getRow(0).getCell(1).getNumericCellValue());
@@ -243,7 +244,7 @@ class ExcelSheetCopierTest {
 
     @Test
     void copySheetWithEmptySheet() {
-        Integer lastRow = sheetCopier.copySheet(sourceSheet, destSheet, false, 0);
+        Integer lastRow = sheetCopier.copySheet(new CopySheetRequest(sourceSheet, destSheet, false, 0));
 
         assertEquals(0, lastRow);
     }
@@ -255,7 +256,7 @@ class ExcelSheetCopierTest {
         sourceRow.createCell(1).setCellValue("Col1");
         sourceRow.createCell(2).setCellValue("Col2");
 
-        sheetCopier.copySheet(sourceSheet, destSheet, false, 0);
+        sheetCopier.copySheet(new CopySheetRequest(sourceSheet, destSheet, false, 0));
         Row destRow = destSheet.getRow(0);
 
         assertEquals("Col0", destRow.getCell(0).getStringCellValue());

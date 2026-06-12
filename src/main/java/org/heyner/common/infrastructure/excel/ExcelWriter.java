@@ -19,7 +19,7 @@ public class ExcelWriter {
         this.name = name;
     }
 
-    public void writeFichierExcel() {
+    public void save() {
         try(FileOutputStream outputStream = new FileOutputStream(this.name)) {
             workbook.write(outputStream);
         } catch (IOException e) {

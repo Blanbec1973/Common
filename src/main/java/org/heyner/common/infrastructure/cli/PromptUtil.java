@@ -2,6 +2,7 @@ package org.heyner.common.infrastructure.cli;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.heyner.common.application.port.out.PromptPort;
 
 import java.util.Scanner;
 
@@ -13,13 +14,9 @@ import java.util.Scanner;
  * @version 4.0
  * @since 3.0
  */
-public class PromptUtil {
+public class PromptUtil implements PromptPort {
     private static final Logger logger = LogManager.getLogger(PromptUtil.class);
 
-    /**
-     * Constructeur privé pour empêcher l'instanciation de cette classe utilitaire.
-     */
-    private PromptUtil() {}
 
     /**
      * Demande à l'utilisateur une réponse oui/non.
@@ -29,7 +26,8 @@ public class PromptUtil {
      * @return true si l'utilisateur répond 'y', false sinon
      * @throws IllegalArgumentException si le message est null ou vide
      */
-    public static boolean getYesOrNoResponse(String message) {
+    @Override
+    public boolean askYesOrNo(String message) {
         if (message == null || message.trim().isEmpty()) {
             throw new IllegalArgumentException("Le message ne peut pas être null ou vide");
         }
@@ -42,4 +40,6 @@ public class PromptUtil {
             return result;
         }
     }
+
+
 }

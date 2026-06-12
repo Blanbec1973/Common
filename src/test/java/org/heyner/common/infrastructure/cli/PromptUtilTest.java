@@ -10,58 +10,59 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 class PromptUtilTest {
+    private final PromptUtil promptUtil = new PromptUtil();
 
     @Test
-    void testGetYesOrNoResponseOui() {
+    void testAskYesOrNoOui() {
         // Arrange
         String input = "y\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         // Act
-        boolean result = PromptUtil.getYesOrNoResponse("Voulez-vous continuer ?");
+        boolean result = promptUtil.askYesOrNo("Voulez-vous continuer ?");
 
         // Assert
         assertTrue(result);
     }
 
     @Test
-    void testGetYesOrNoResponseNon() {
+    void testAskYesOrNoNon() {
         // Arrange
         String input = "n\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         // Act
-        boolean result = PromptUtil.getYesOrNoResponse("Voulez-vous continuer ?");
+        boolean result = promptUtil.askYesOrNo("Voulez-vous continuer ?");
 
         // Assert
         assertFalse(result);
     }
 
     @Test
-    void testGetYesOrNoResponseInvalidInput() {
+    void testAskYesOrNoInvalidInput() {
         // Arrange
         String input = "peut-être\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
 
         // Act
-        boolean result = PromptUtil.getYesOrNoResponse("Voulez-vous continuer ?");
+        boolean result = promptUtil.askYesOrNo("Voulez-vous continuer ?");
 
         // Assert
         assertFalse(result);
     }
 
     @Test
-    void testGetYesOrNoResponseWithNullMessage() {
-        assertThrows(IllegalArgumentException.class, () -> PromptUtil.getYesOrNoResponse(null));
+    void testAskYesOrNoWithNullMessage() {
+        assertThrows(IllegalArgumentException.class, () -> promptUtil.askYesOrNo(null));
     }
 
     @Test
-    void testGetYesOrNoResponseWithEmptyMessage() {
-        assertThrows(IllegalArgumentException.class, () -> PromptUtil.getYesOrNoResponse(""));
+    void testAskYesOrNoWithEmptyMessage() {
+        assertThrows(IllegalArgumentException.class, () -> promptUtil.askYesOrNo(""));
     }
 
     @Test
-    void testGetYesOrNoResponseWithBlankMessage() {
-        assertThrows(IllegalArgumentException.class, () -> PromptUtil.getYesOrNoResponse("   "));
+    void testAskYesOrNoWithBlankMessage() {
+        assertThrows(IllegalArgumentException.class, () -> promptUtil.askYesOrNo("   "));
     }
 }
