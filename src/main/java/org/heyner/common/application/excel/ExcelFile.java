@@ -115,7 +115,7 @@ public class ExcelFile implements WorkbookLifecycleUseCase {
      * @return La cellule correspondante, ou null si elle n'existe pas
      * @throws IllegalArgumentException si les paramètres sont invalides
      */
-    public Cell getCell(String sheet, int rowNum, int colNum) {
+    Cell getCell(String sheet, int rowNum, int colNum) {
         if (sheet == null || sheet.trim().isEmpty()) {
             throw new IllegalArgumentException(Messages.NULL_OU_VIDE);
         }
