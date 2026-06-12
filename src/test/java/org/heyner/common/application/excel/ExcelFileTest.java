@@ -1,9 +1,10 @@
-package org.heyner.common.excelfile;
+package org.heyner.common.application.excel;
 
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
-import org.heyner.common.TestInitializerFactory;
-import org.heyner.common.exceptions.ExcelWriteException;
+import org.heyner.common.shared.test.TestInitializerFactory;
+import org.heyner.common.infrastructure.excel.ExcelConstants;
+import org.heyner.common.shared.exception.ExcelWriteException;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -319,7 +320,7 @@ class ExcelFileTest {
     @Test
     void testCopyRangeWithNullExcelOut() {
         try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(null, "Feuil1", "Feuil1"));
+            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(null, "Feuil1", "Feuil1", null));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -329,7 +330,7 @@ class ExcelFileTest {
     void testCopyRangeWithNullSheetIn() {
         try (ExcelFile excelFile = ExcelFile.open(fileName1);
              ExcelFile excelOut = ExcelFile.create("temp.xlsx")) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(excelOut, null, "Feuil1"));
+            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(excelOut, null, "Feuil1", null));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -339,7 +340,7 @@ class ExcelFileTest {
     void testCopyRangeWithEmptySheetIn() {
         try (ExcelFile excelFile = ExcelFile.open(fileName1);
              ExcelFile excelOut = ExcelFile.create("temp.xlsx")) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(excelOut, "", "Feuil1"));
+            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(excelOut, "", "Feuill1", null));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -349,7 +350,7 @@ class ExcelFileTest {
     void testCopyRangeWithNullSheetOut() {
         try (ExcelFile excelFile = ExcelFile.open(fileName1);
              ExcelFile excelOut = ExcelFile.create("temp.xlsx")) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(excelOut, "Feuil1", null));
+            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(excelOut, "Feuil1", null, null));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -359,7 +360,7 @@ class ExcelFileTest {
     void testCopyRangeWithEmptySheetOut() {
         try (ExcelFile excelFile = ExcelFile.open(fileName1);
              ExcelFile excelOut = ExcelFile.create("temp.xlsx")) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(excelOut, "Feuil1", ""));
+            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(excelOut, "Feuil1", "", null));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -369,7 +370,7 @@ class ExcelFileTest {
     void testCopyRangeWithoutTileRange() {
         try (ExcelFile excelFile = ExcelFile.open(fileName1);
              ExcelFile excelOut = ExcelFile.create("temp.xlsx")) {
-            assertThrows(IllegalStateException.class, () -> excelFile.copyRange(excelOut, "Feuil1", "Feuil1"));
+            assertThrows(IllegalStateException.class, () -> excelFile.copyRange(excelOut, "Feuil1", "Feuil1", null));
         } catch (IOException e) {
             fail(e.getMessage());
         }

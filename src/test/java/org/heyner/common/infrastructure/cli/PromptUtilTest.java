@@ -1,6 +1,7 @@
-package org.heyner.common;
+package org.heyner.common.infrastructure.cli;
 
 import java.io.ByteArrayInputStream;
+
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;

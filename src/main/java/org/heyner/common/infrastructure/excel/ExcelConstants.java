@@ -1,4 +1,4 @@
-package org.heyner.common.excelfile;
+package org.heyner.common.infrastructure.excel;
 
 /**
  * Constantes utilisées dans les opérations Excel.

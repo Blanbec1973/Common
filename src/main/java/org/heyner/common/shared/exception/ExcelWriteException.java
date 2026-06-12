@@ -1,4 +1,4 @@
-package org.heyner.common.exceptions;
+package org.heyner.common.shared.exception;
 
 /**
  * Exception levée lors d'erreurs d'écriture dans les fichiers Excel.

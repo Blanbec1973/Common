@@ -1,4 +1,4 @@
-package org.heyner.common;
+package org.heyner.common.shared.test;
 
 import org.apache.commons.io.FileUtils;
 

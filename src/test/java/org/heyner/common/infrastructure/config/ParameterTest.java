@@ -1,4 +1,4 @@
-package org.heyner.common;
+package org.heyner.common.infrastructure.config;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;

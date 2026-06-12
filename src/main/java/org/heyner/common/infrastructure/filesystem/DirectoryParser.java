@@ -1,4 +1,4 @@
-package org.heyner.common;
+package org.heyner.common.infrastructure.filesystem;
 
 import java.io.IOException;
 import java.nio.file.*;

@@ -1,4 +1,4 @@
-package org.heyner.common;
+package org.heyner.common.infrastructure.filesystem;
 
 import org.junit.jupiter.api.Test;
 import java.nio.file.Path;

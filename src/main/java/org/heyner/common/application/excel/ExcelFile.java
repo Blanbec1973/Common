@@ -1,14 +1,18 @@
-package org.heyner.common.excelfile;
+package org.heyner.common.application.excel;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFFormulaEvaluator;
-import org.apache.poi.xssf.usermodel.XSSFRangeCopier;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.heyner.common.exceptions.ExcelWriteException;
+import org.heyner.common.infrastructure.excel.ExcelSheetCopier;
+import org.heyner.common.infrastructure.excel.ExcelSheetModifier;
+import org.heyner.common.shared.exception.ExcelWriteException;
+import org.heyner.common.infrastructure.excel.ExcelReader;
+import org.heyner.common.infrastructure.excel.ExcelWriter;
+import org.heyner.common.shared.Messages;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -26,12 +30,12 @@ import java.io.IOException;
 @SuppressWarnings("unused")
 public class ExcelFile implements AutoCloseable {
     private static final Logger logger = LogManager.getLogger(ExcelFile.class);
-    public static final String NULL_OU_VIDE = "Le nom de la feuille ne peut pas être null ou vide";
     private final Workbook workbook;
     private final ExcelReader reader;
     private final ExcelWriter writer;
     private final XSSFFormulaEvaluator formulaEvaluator;
-    private CellRangeAddress tileRange;
+    private final ExcelSheetModifier sheetModifier;
+    private final ExcelSheetCopier sheetCopier;
 
     /**
      * Ouvre un fichier Excel existant en mode lecture/écriture.
@@ -84,6 +88,8 @@ public class ExcelFile implements AutoCloseable {
         formulaEvaluator = (XSSFFormulaEvaluator) workbook.getCreationHelper().createFormulaEvaluator();
         reader = new ExcelReader(workbook);
         writer = new ExcelWriter(workbook, name);
+        sheetCopier = new ExcelSheetCopier();
+        sheetModifier = new ExcelSheetModifier();
     }
 
     /**
@@ -118,7 +124,7 @@ public class ExcelFile implements AutoCloseable {
      */
     public Cell getCell(String sheet, String address) {
         if (sheet == null || sheet.trim().isEmpty()) {
-            throw new IllegalArgumentException(NULL_OU_VIDE);
+            throw new IllegalArgumentException(Messages.NULL_OU_VIDE);
         }
         if (address == null || address.trim().isEmpty()) {
             throw new IllegalArgumentException("L'adresse de la cellule ne peut pas être null ou vide");
@@ -137,7 +143,7 @@ public class ExcelFile implements AutoCloseable {
      */
     public Cell getCell(String sheet, int rowNum, int colNum) {
         if (sheet == null || sheet.trim().isEmpty()) {
-            throw new IllegalArgumentException(NULL_OU_VIDE);
+            throw new IllegalArgumentException(Messages.NULL_OU_VIDE);
         }
         if (rowNum < 0 || colNum < 0) {
             throw new IllegalArgumentException("Les numéros de ligne et colonne doivent être positifs ou nuls");
@@ -155,7 +161,7 @@ public class ExcelFile implements AutoCloseable {
      */
     public String getCellValue(String sheet, String address) {
         if (sheet == null || sheet.trim().isEmpty()) {
-            throw new IllegalArgumentException(NULL_OU_VIDE);
+            throw new IllegalArgumentException(Messages.NULL_OU_VIDE);
         }
         if (address == null || address.trim().isEmpty()) {
             throw new IllegalArgumentException("L'adresse de la cellule ne peut pas être null ou vide");
@@ -174,7 +180,7 @@ public class ExcelFile implements AutoCloseable {
      */
     public String getCellValue(String sheet, int numCol, int rowNum) {
         if (sheet == null || sheet.trim().isEmpty()) {
-            throw new IllegalArgumentException(NULL_OU_VIDE);
+            throw new IllegalArgumentException(Messages.NULL_OU_VIDE);
         }
         if (rowNum < 0 || numCol < 0) {
             throw new IllegalArgumentException("Les numéros de ligne et colonne doivent être positifs ou nuls");
@@ -192,15 +198,6 @@ public class ExcelFile implements AutoCloseable {
     }
 
     /**
-     * Définit la plage de cellules à utiliser pour les opérations de copie.
-     *
-     * @param tileRange La plage de cellules à définir
-     */
-    public void setTileRange(CellRangeAddress tileRange) {
-        this.tileRange = tileRange;
-    }
-
-    /**
      * Supprime la première ligne si elle contient la chaîne spécifiée.
      *
      * @param sheet Le nom de la feuille
@@ -209,20 +206,13 @@ public class ExcelFile implements AutoCloseable {
      */
     public void deleteFirstLineContaining(String sheet, String string) {
         if (sheet == null || sheet.trim().isEmpty()) {
-            throw new IllegalArgumentException(NULL_OU_VIDE);
+            throw new IllegalArgumentException(Messages.NULL_OU_VIDE);
         }
         if (string == null) {
             throw new IllegalArgumentException("La chaîne de recherche ne peut pas être null");
         }
 
-        if (string.equals(this.getCellValue(sheet, 0, 0))) {
-            removeRow((XSSFSheet) workbook.getSheet(sheet), 0);
-            logger.info("Première ligne supprimée");
-        } else {
-            Object cellValue = this.getCellValue(sheet, 0, 0);
-            logger.info("Première cellule {} <> {} ==> suppression de la première ligne ignorée",
-                    cellValue, string);
-        }
+        sheetModifier.deleteFirstLineContaining(workbook.getSheet(sheet), string);
     }
 
     /**
@@ -239,7 +229,7 @@ public class ExcelFile implements AutoCloseable {
         if (rowIndex < 0) {
             throw new IllegalArgumentException("L'index de ligne doit être positif ou nul");
         }
-        ExcelWriter.removeRow(sheet, rowIndex);
+        sheetModifier.removeRow(sheet, rowIndex);
     }
 
     /**
@@ -250,7 +240,7 @@ public class ExcelFile implements AutoCloseable {
      * @param sheetOut Le nom de la feuille destination
      * @throws IllegalArgumentException si les paramètres sont invalides
      */
-    public void copyRange(ExcelFile excelOut, String sheetIn, String sheetOut) {
+    public void copyRange(ExcelFile excelOut, String sheetIn, String sheetOut, CellRangeAddress tileRange) {
         if (excelOut == null) {
             throw new IllegalArgumentException("Le fichier Excel de destination ne peut pas être null");
         }
@@ -261,14 +251,10 @@ public class ExcelFile implements AutoCloseable {
             throw new IllegalArgumentException("Le nom de la feuille destination ne peut pas être null ou vide");
         }
         if (tileRange == null) {
-            throw new IllegalStateException("La plage de cellules (tileRange) doit être définie avant la copie");
+            throw new IllegalStateException("La plage de cellules (tileRange) doit être défini avant la copie");
         }
 
-        Sheet inputSheet = this.workbook.getSheet(sheetIn);
-        Sheet outputSheet = excelOut.workbook.getSheet(sheetOut);
-
-        RangeCopier rangeCopier = new XSSFRangeCopier(inputSheet, outputSheet);
-        rangeCopier.copyRange(this.tileRange, excelOut.tileRange);
+        sheetCopier.copyRange(this.getWorkBook().getSheet(sheetIn), excelOut.getWorkBook().getSheet(sheetOut), tileRange);
     }
 
     /**
@@ -281,7 +267,7 @@ public class ExcelFile implements AutoCloseable {
      */
     public Integer rowCount(String sheet1, int colNum) {
         if (sheet1 == null || sheet1.trim().isEmpty()) {
-            throw new IllegalArgumentException(NULL_OU_VIDE);
+            throw new IllegalArgumentException(Messages.NULL_OU_VIDE);
         }
         if (colNum < 0) {
             throw new IllegalArgumentException("Le numéro de colonne doit être positif ou nul");
@@ -308,9 +294,9 @@ public class ExcelFile implements AutoCloseable {
      */
     public Sheet createSheet(String sheetName) {
         if (sheetName == null || sheetName.trim().isEmpty()) {
-            throw new IllegalArgumentException(NULL_OU_VIDE);
+            throw new IllegalArgumentException(Messages.NULL_OU_VIDE);
         }
-        return workbook.createSheet(sheetName);
+        return sheetModifier.createSheet(workbook, sheetName);
     }
 
     /**
@@ -324,55 +310,9 @@ public class ExcelFile implements AutoCloseable {
      * @throws IllegalArgumentException si les paramètres sont invalides
      */
     public Integer copySheet(Sheet sheetIn, Sheet sheetOut, boolean ignoreFirstLine, int rowOffset) {
-        if (sheetIn == null) {
-            throw new IllegalArgumentException("La feuille source ne peut pas être null");
-        }
-        if (sheetOut == null) {
-            throw new IllegalArgumentException("La feuille destination ne peut pas être null");
-        }
-        if (rowOffset < 0) {
-            throw new IllegalArgumentException("L'offset de ligne doit être positif ou nul");
-        }
+        return sheetCopier.copySheet(sheetIn, sheetOut, ignoreFirstLine, rowOffset);
 
-        logger.info("Début du transfert de feuille : {}", sheetIn.getSheetName());
-        int rowNum = rowOffset;
-        for (Row sourceRow : sheetIn) {
-            if ((sourceRow.getRowNum() == 0 && !ignoreFirstLine) || sourceRow.getRowNum() != 0) {
-                logger.debug("Création de la ligne {}", rowNum);
-                Row destRow = sheetOut.createRow(rowNum++);
-                copyRow(sourceRow, destRow);
-            }
-        }
-        return rowNum;
     }
 
-    /**
-     * Copie une ligne d'une feuille à une autre.
-     *
-     * @param sourceRow La ligne source
-     * @param destRow La ligne destination
-     */
-    private void copyRow(Row sourceRow, Row destRow) {
-        for (Cell sourceCell : sourceRow) {
-            Cell destCell = destRow.createCell(sourceCell.getColumnIndex());
-            copyCell(sourceCell, destCell);
-        }
-    }
-
-    /**
-     * Copie une cellule d'une ligne à une autre.
-     *
-     * @param sourceCell La cellule source
-     * @param destCell La cellule destination
-     */
-    private void copyCell(Cell sourceCell, Cell destCell) {
-        CellType cellType = sourceCell.getCellType();
-
-        switch (cellType) {
-            case NUMERIC -> destCell.setCellValue(sourceCell.getNumericCellValue());
-            case FORMULA -> destCell.setCellFormula(sourceCell.getCellFormula());
-            default -> destCell.setCellValue(sourceCell.getStringCellValue());
-        }
-    }
 }
 

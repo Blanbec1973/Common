@@ -1,11 +1,11 @@
-package org.heyner.common.excelfile;
+package org.heyner.common.infrastructure.excel;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellReference;
 
-class ExcelReader {
+public class ExcelReader {
     private static final Logger logger = LogManager.getLogger(ExcelReader.class);
     private final Workbook workbook;
     public ExcelReader(Workbook workbook) {
