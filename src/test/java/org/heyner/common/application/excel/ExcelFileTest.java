@@ -6,7 +6,6 @@ import org.heyner.common.application.model.CopySheetRequest;
 import org.heyner.common.application.model.DeleteFirstLineRequest;
 import org.heyner.common.shared.test.TestInitializerFactory;
 import org.heyner.common.infrastructure.excel.ExcelConstants;
-import org.heyner.common.shared.exception.ExcelWriteException;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -21,6 +20,15 @@ class ExcelFileTest {
     private final String fileName2 = "target/temp-" + this.getClass().getSimpleName() + "/SuppressionLigne.xlsx";
     private final String newFileName = "target/temp-" + this.getClass().getSimpleName() + "/NewFile.xlsx";
     private final String notDeleteFileName = "target/temp-" + this.getClass().getSimpleName() + "/notDeleteFileName.xlsx";
+    private final ExcelWorkbookFactory workbookFactory = new ExcelWorkbookFactory();
+
+    private ExcelFile openExcel(String path) throws IOException {
+        return (ExcelFile) workbookFactory.open(path);
+    }
+
+    private ExcelFile createExcel(String path) throws IOException {
+        return (ExcelFile) workbookFactory.create(path);
+    }
 
     @BeforeAll
     void beforeAll() throws IOException {
@@ -29,11 +37,11 @@ class ExcelFileTest {
 
     @Test
     void testGetCellValue() {
-        try(ExcelFile fichierExcel = ExcelFile.open(fileName1)) {
-            assertEquals("15", fichierExcel.getCellValue("Feuil1", "A1"));
-            assertEquals("20", fichierExcel.getCellValue("Feuil1", "D5"));
-            assertEquals(10,fichierExcel.getCell("Feuil1","D1").getNumericCellValue());
-            assertEquals(20,fichierExcel.getCell("Feuil1",1,3).getNumericCellValue());
+        try(ExcelFile excelFile = openExcel(fileName1)) {
+            assertEquals("15", excelFile.getCellValue("Sheet1", "A1"));
+            assertEquals("20", excelFile.getCellValue("Sheet1", "D5"));
+            assertEquals(10,excelFile.getCell("Sheet1","D1").getNumericCellValue());
+            assertEquals(20,excelFile.getCell("Sheet1",1,3).getNumericCellValue());
         } catch (IOException ex) {
             fail(ex.getMessage());
         }
@@ -42,15 +50,15 @@ class ExcelFileTest {
 
     @Test
     void testDeleteLine() {
-        try (ExcelFile fichierExcel = ExcelFile.open(fileName2)) {
-            fichierExcel.deleteFirstLineContaining(new DeleteFirstLineRequest(ExcelConstants.DEFAULT_SHEET, ExcelConstants.AR_HISTORIC_HEADER));
-            fichierExcel.save();
+        try (ExcelFile excelFile = openExcel(fileName2)) {
+            excelFile.deleteFirstLineContaining(new DeleteFirstLineRequest(ExcelConstants.DEFAULT_SHEET, ExcelConstants.AR_HISTORIC_HEADER));
+            excelFile.save();
         } catch (IOException ex) {
             fail(ex.getMessage());
         }
 
-        try (ExcelFile fichierExcel1 = ExcelFile.open(fileName2)) {
-            assertEquals("From Date", fichierExcel1.getCellValue(ExcelConstants.DEFAULT_SHEET, 0, 0));
+        try (ExcelFile excelFile2 = openExcel(fileName2)) {
+            assertEquals("From Date", excelFile2.getCellValue(ExcelConstants.DEFAULT_SHEET, 0, 0));
         } catch (IOException ex) {
             fail(ex.getMessage());
         }
@@ -58,7 +66,7 @@ class ExcelFileTest {
 
     @Test
     void notDeleteLine() {
-        try (ExcelFile excelFile=ExcelFile.open(notDeleteFileName)) {
+        try (ExcelFile excelFile=createExcel(notDeleteFileName)) {
             Sheet sheet = excelFile.createSheet("TestSheet");
             Row row = sheet.createRow(0);
             row.createCell(0).setCellValue("toto");
@@ -71,7 +79,7 @@ class ExcelFileTest {
             fail(ex.getMessage());
         }
 
-        try (ExcelFile excelFile2 = ExcelFile.open(notDeleteFileName)){
+        try (ExcelFile excelFile2 = openExcel(notDeleteFileName)){
             Sheet sheet = excelFile2.getWorkBook().getSheet("TestSheet");
 
             assertEquals("toto",sheet.getRow(0).getCell(0).getStringCellValue());
@@ -85,9 +93,9 @@ class ExcelFileTest {
     }
     @Test
     void testRowCount() {
-        try (ExcelFile fichierExcel = ExcelFile.open(fileName1))
+        try (ExcelFile excelFile = openExcel(fileName1))
         {
-            assertEquals(5, fichierExcel.rowCount("Feuil1", 3));
+            assertEquals(5, excelFile.rowCount("Sheet1", 3));
         } catch (IOException ex) {
             fail(ex.getMessage());
         }
@@ -95,8 +103,9 @@ class ExcelFileTest {
 
     @Test
     void testNewFile() {
-        try (ExcelFile excelFile=ExcelFile.create(newFileName)) {
+        try (ExcelFile excelFile=createExcel(newFileName)) {
             Sheet sheet = excelFile.createSheet("TestSheet");
+            Sheet sheet2 = excelFile.createSheet("TestSheet2");
             Row row = sheet.createRow(0);
             row.createCell(0).setCellValue(1);
             row.createCell(1).setCellValue(2);
@@ -104,7 +113,7 @@ class ExcelFileTest {
             row.createCell(3).setCellValue("Value");
 
             excelFile.evaluateFormulaCell(row.getCell(2));
-            excelFile.copySheet(new CopySheetRequest(sheet, excelFile.createSheet("TestSheet2"), false, 0));
+            excelFile.copySheet(new CopySheetRequest(sheet, sheet2, false, 0));
             excelFile.evaluateFormulaCell(excelFile.getWorkBook().getSheet("TestSheet2").getRow(0).getCell(2));
 
             excelFile.save();
@@ -112,7 +121,7 @@ class ExcelFileTest {
             fail(ex.getMessage());
         }
 
-        try (ExcelFile excelFile2 = ExcelFile.open(newFileName)){
+        try (ExcelFile excelFile2 = openExcel(newFileName)){
             Sheet sheet = excelFile2.getWorkBook().getSheet("TestSheet");
             Sheet sheet2 = excelFile2.getWorkBook().getSheet("TestSheet2");
 
@@ -131,34 +140,33 @@ class ExcelFileTest {
         }
     }
     @Test
-    void shouldThrowExcelWriteExceptionOnInvalidPath() throws IOException {
-        ExcelFile file = ExcelFile.open("///invalid/path.xlsx");
-        assertThrows(ExcelWriteException.class, file::save);
+    void shouldThrowIOExceptionOnInvalidPath() {
+        assertThrows(IOException.class, () -> openExcel("///invalid/path.xlsx"));
     }
 
     @Test
     void testOpenWithNullPath() {
-        assertThrows(IllegalArgumentException.class, () -> ExcelFile.open(null));
+        assertThrows(IllegalArgumentException.class, () -> openExcel(null));
     }
 
     @Test
     void testOpenWithEmptyPath() {
-        assertThrows(IllegalArgumentException.class, () -> ExcelFile.open(""));
+        assertThrows(IllegalArgumentException.class, () -> openExcel(""));
     }
 
     @Test
     void testCreateWithNullPath() {
-        assertThrows(IllegalArgumentException.class, () -> ExcelFile.create(null));
+        assertThrows(IllegalArgumentException.class, () -> createExcel(null));
     }
 
     @Test
     void testCreateWithEmptyPath() {
-        assertThrows(IllegalArgumentException.class, () -> ExcelFile.create(""));
+        assertThrows(IllegalArgumentException.class, () -> createExcel(""));
     }
 
     @Test
     void testGetCellWithNullSheet() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
+        try (ExcelFile excelFile = openExcel(fileName1)) {
             assertThrows(IllegalArgumentException.class, () -> excelFile.getCell(null, "A1"));
         } catch (IOException e) {
             fail(e.getMessage());
@@ -167,7 +175,7 @@ class ExcelFileTest {
 
     @Test
     void testGetCellWithEmptySheet() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
+        try (ExcelFile excelFile = openExcel(fileName1)) {
             assertThrows(IllegalArgumentException.class, () -> excelFile.getCell("", "A1"));
         } catch (IOException e) {
             fail(e.getMessage());
@@ -176,8 +184,8 @@ class ExcelFileTest {
 
     @Test
     void testGetCellWithNullAddress() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.getCell("Feuil1", null));
+        try (ExcelFile excelFile = openExcel(fileName1)) {
+            assertThrows(IllegalArgumentException.class, () -> excelFile.getCell("Sheet1", null));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -185,8 +193,8 @@ class ExcelFileTest {
 
     @Test
     void testGetCellWithEmptyAddress() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.getCell("Feuil1", ""));
+        try (ExcelFile excelFile = openExcel(fileName1)) {
+            assertThrows(IllegalArgumentException.class, () -> excelFile.getCell("Sheet1", ""));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -194,8 +202,8 @@ class ExcelFileTest {
 
     @Test
     void testGetCellWithNegativeRow() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.getCell("Feuil1", -1, 0));
+        try (ExcelFile excelFile = openExcel(fileName1)) {
+            assertThrows(IllegalArgumentException.class, () -> excelFile.getCell("Sheet1", -1, 0));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -203,8 +211,8 @@ class ExcelFileTest {
 
     @Test
     void testGetCellWithNegativeCol() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.getCell("Feuil1", 0, -1));
+        try (ExcelFile excelFile = openExcel(fileName1)) {
+            assertThrows(IllegalArgumentException.class, () -> excelFile.getCell("Sheet1", 0, -1));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -212,7 +220,7 @@ class ExcelFileTest {
 
     @Test
     void testGetCellValueWithNullSheet() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
+        try (ExcelFile excelFile = openExcel(fileName1)) {
             assertThrows(IllegalArgumentException.class, () -> excelFile.getCellValue(null, "A1"));
         } catch (IOException e) {
             fail(e.getMessage());
@@ -221,7 +229,7 @@ class ExcelFileTest {
 
     @Test
     void testGetCellValueWithEmptySheet() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
+        try (ExcelFile excelFile = openExcel(fileName1)) {
             assertThrows(IllegalArgumentException.class, () -> excelFile.getCellValue("", "A1"));
         } catch (IOException e) {
             fail(e.getMessage());
@@ -230,8 +238,8 @@ class ExcelFileTest {
 
     @Test
     void testGetCellValueWithNullAddress() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.getCellValue("Feuil1", null));
+        try (ExcelFile excelFile = openExcel(fileName1)) {
+            assertThrows(IllegalArgumentException.class, () -> excelFile.getCellValue("Sheet1", null));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -239,8 +247,8 @@ class ExcelFileTest {
 
     @Test
     void testGetCellValueWithEmptyAddress() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.getCellValue("Feuil1", ""));
+        try (ExcelFile excelFile = openExcel(fileName1)) {
+            assertThrows(IllegalArgumentException.class, () -> excelFile.getCellValue("Sheet1", ""));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -248,8 +256,8 @@ class ExcelFileTest {
 
     @Test
     void testGetCellValueWithNegativeRow() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.getCellValue("Feuil1", -1, 0));
+        try (ExcelFile excelFile = openExcel(fileName1)) {
+            assertThrows(IllegalArgumentException.class, () -> excelFile.getCellValue("Sheet1", -1, 0));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -257,8 +265,8 @@ class ExcelFileTest {
 
     @Test
     void testGetCellValueWithNegativeCol() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.getCellValue("Feuil1", 0, -1));
+        try (ExcelFile excelFile = openExcel(fileName1)) {
+            assertThrows(IllegalArgumentException.class, () -> excelFile.getCellValue("Sheet1", 0, -1));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -266,7 +274,7 @@ class ExcelFileTest {
 
     @Test
     void testEvaluateFormulaCellWithNull() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
+        try (ExcelFile excelFile = openExcel(fileName1)) {
             assertThrows(IllegalArgumentException.class, () -> excelFile.evaluateFormulaCell(null));
         } catch (IOException e) {
             fail(e.getMessage());
@@ -275,7 +283,7 @@ class ExcelFileTest {
 
     @Test
     void deleteFirstLineContainingWithNullRequest() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
+        try (ExcelFile excelFile = openExcel(fileName1)) {
             assertThrows(IllegalArgumentException.class, () -> excelFile.deleteFirstLineContaining(null));
         } catch (IOException e) {
             fail(e.getMessage());
@@ -294,12 +302,12 @@ class ExcelFileTest {
 
     @Test
     void deleteFirstLineContainingWithNullSearchValueInRequest() {
-        assertThrows(IllegalArgumentException.class, () -> new DeleteFirstLineRequest("Feuil1", null));
+        assertThrows(IllegalArgumentException.class, () -> new DeleteFirstLineRequest("Sheet1", null));
     }
 
     @Test
     void deleteFirstLineContainingWithNonExistentSheet() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
+        try (ExcelFile excelFile = openExcel(fileName1)) {
             assertThrows(IllegalArgumentException.class,
                 () -> excelFile.deleteFirstLineContaining(new DeleteFirstLineRequest("SheetDoesNotExist", "value")));
         } catch (IOException e) {
@@ -309,7 +317,7 @@ class ExcelFileTest {
 
     @Test
     void testRemoveRowWithNullSheet() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
+        try (ExcelFile excelFile = openExcel(fileName1)) {
             assertThrows(IllegalArgumentException.class, () -> excelFile.removeRow(null, 0));
         } catch (IOException e) {
             fail(e.getMessage());
@@ -318,8 +326,8 @@ class ExcelFileTest {
 
     @Test
     void testRemoveRowWithNegativeRowIndex() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
-            Sheet sheet = excelFile.getWorkBook().getSheet("Feuil1");
+        try (ExcelFile excelFile = openExcel(fileName1)) {
+            Sheet sheet = excelFile.getWorkBook().getSheet("Sheet1");
             assertThrows(IllegalArgumentException.class, () -> excelFile.removeRow((org.apache.poi.xssf.usermodel.XSSFSheet) sheet, -1));
         } catch (IOException e) {
             fail(e.getMessage());
@@ -328,8 +336,8 @@ class ExcelFileTest {
 
     @Test
     void testCopyRangeWithNullExcelOut() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(null, "Feuil1", "Feuil1", null));
+        try (ExcelFile excelFile = openExcel(fileName1)) {
+            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(null, "Sheet1", "Sheet1", null));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -337,9 +345,9 @@ class ExcelFileTest {
 
     @Test
     void testCopyRangeWithNullSheetIn() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1);
-             ExcelFile excelOut = ExcelFile.create("temp.xlsx")) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(excelOut, null, "Feuil1", null));
+        try (ExcelFile excelFile = openExcel(fileName1);
+             ExcelFile excelOut = createExcel("temp.xlsx")) {
+            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(excelOut, null, "Sheet1", null));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -347,9 +355,9 @@ class ExcelFileTest {
 
     @Test
     void testCopyRangeWithEmptySheetIn() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1);
-             ExcelFile excelOut = ExcelFile.create("temp.xlsx")) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(excelOut, "", "Feuill1", null));
+        try (ExcelFile excelFile = openExcel(fileName1);
+             ExcelFile excelOut = createExcel("temp.xlsx")) {
+            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(excelOut, "", "Sheet1", null));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -357,9 +365,9 @@ class ExcelFileTest {
 
     @Test
     void testCopyRangeWithNullSheetOut() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1);
-             ExcelFile excelOut = ExcelFile.create("temp.xlsx")) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(excelOut, "Feuil1", null, null));
+        try (ExcelFile excelFile = openExcel(fileName1);
+             ExcelFile excelOut = createExcel("temp.xlsx")) {
+            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(excelOut, "Sheet1", null, null));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -367,9 +375,9 @@ class ExcelFileTest {
 
     @Test
     void testCopyRangeWithEmptySheetOut() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1);
-             ExcelFile excelOut = ExcelFile.create("temp.xlsx")) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(excelOut, "Feuil1", "", null));
+        try (ExcelFile excelFile = openExcel(fileName1);
+             ExcelFile excelOut = createExcel("temp.xlsx")) {
+            assertThrows(IllegalArgumentException.class, () -> excelFile.copyRange(excelOut, "Sheet1", "", null));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -377,9 +385,9 @@ class ExcelFileTest {
 
     @Test
     void testCopyRangeWithoutTileRange() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1);
-             ExcelFile excelOut = ExcelFile.create("temp.xlsx")) {
-            assertThrows(IllegalStateException.class, () -> excelFile.copyRange(excelOut, "Feuil1", "Feuil1", null));
+        try (ExcelFile excelFile = openExcel(fileName1);
+             ExcelFile excelOut = createExcel("temp.xlsx")) {
+            assertThrows(IllegalStateException.class, () -> excelFile.copyRange(excelOut, "Sheet1", "Sheet1", null));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -387,7 +395,7 @@ class ExcelFileTest {
 
     @Test
     void testRowCountWithNullSheet() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
+        try (ExcelFile excelFile = openExcel(fileName1)) {
             assertThrows(IllegalArgumentException.class, () -> excelFile.rowCount(null, 0));
         } catch (IOException e) {
             fail(e.getMessage());
@@ -396,7 +404,7 @@ class ExcelFileTest {
 
     @Test
     void testRowCountWithEmptySheet() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
+        try (ExcelFile excelFile = openExcel(fileName1)) {
             assertThrows(IllegalArgumentException.class, () -> excelFile.rowCount("", 0));
         } catch (IOException e) {
             fail(e.getMessage());
@@ -405,8 +413,8 @@ class ExcelFileTest {
 
     @Test
     void testRowCountWithNegativeCol() {
-        try (ExcelFile excelFile = ExcelFile.open(fileName1)) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.rowCount("Feuil1", -1));
+        try (ExcelFile excelFile = openExcel(fileName1)) {
+            assertThrows(IllegalArgumentException.class, () -> excelFile.rowCount("Sheet1", -1));
         } catch (IOException e) {
             fail(e.getMessage());
         }
@@ -414,7 +422,7 @@ class ExcelFileTest {
 
     @Test
     void testCreateSheetWithNullName() {
-        try (ExcelFile excelFile = ExcelFile.create("temp.xlsx")) {
+        try (ExcelFile excelFile = createExcel("temp.xlsx")) {
             assertThrows(IllegalArgumentException.class, () -> excelFile.createSheet(null));
         } catch (IOException e) {
             fail(e.getMessage());
@@ -423,7 +431,7 @@ class ExcelFileTest {
 
     @Test
     void testCreateSheetWithEmptyName() {
-        try (ExcelFile excelFile = ExcelFile.create("temp.xlsx")) {
+        try (ExcelFile excelFile = createExcel("temp.xlsx")) {
             assertThrows(IllegalArgumentException.class, () -> excelFile.createSheet(""));
         } catch (IOException e) {
             fail(e.getMessage());
@@ -432,7 +440,7 @@ class ExcelFileTest {
 
     @Test
     void copySheetWithNullRequest() {
-        try (ExcelFile excelFile = ExcelFile.create("temp.xlsx")) {
+        try (ExcelFile excelFile = createExcel("temp.xlsx")) {
             assertThrows(IllegalArgumentException.class, () -> excelFile.copySheet(null));
         } catch (IOException e) {
             fail(e.getMessage());
@@ -441,7 +449,7 @@ class ExcelFileTest {
 
     @Test
     void copySheetWithNullSourceSheetInRequest() {
-        try (ExcelFile excelFile = ExcelFile.create("temp.xlsx")) {
+        try (ExcelFile excelFile = createExcel("temp.xlsx")) {
             Sheet sheetOut = excelFile.createSheet("Out");
             assertThrows(IllegalArgumentException.class, () -> excelFile.copySheet(new CopySheetRequest(null, sheetOut, false, 0)));
         } catch (IOException e) {
@@ -451,7 +459,7 @@ class ExcelFileTest {
 
     @Test
     void copySheetWithNullTargetSheetInRequest() {
-        try (ExcelFile excelFile = ExcelFile.create("temp.xlsx")) {
+        try (ExcelFile excelFile = createExcel("temp.xlsx")) {
             Sheet sheetIn = excelFile.createSheet("In");
             assertThrows(IllegalArgumentException.class, () -> excelFile.copySheet(new CopySheetRequest(sheetIn, null, false, 0)));
         } catch (IOException e) {
@@ -461,7 +469,7 @@ class ExcelFileTest {
 
     @Test
     void copySheetWithNegativeOffsetInRequest() {
-        try (ExcelFile excelFile = ExcelFile.create("temp.xlsx")) {
+        try (ExcelFile excelFile = createExcel("temp.xlsx")) {
             Sheet sheetIn = excelFile.createSheet("In");
             Sheet sheetOut = excelFile.createSheet("Out");
             assertThrows(IllegalArgumentException.class, () -> excelFile.copySheet(new CopySheetRequest(sheetIn, sheetOut, false, -1)));

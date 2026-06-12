@@ -40,46 +40,15 @@ public class ExcelFile implements WorkbookLifecycleUseCase {
     private final ExcelSheetModifier sheetModifier;
     private final ExcelSheetCopier sheetCopier;
 
-    /**
-     * Ouvre un fichier Excel existant en mode lecture/écriture.
-     *
-     * @param path Le chemin du fichier Excel à ouvrir
-     * @return Une nouvelle instance d'ExcelFile
-     * @throws IOException si le fichier n'existe pas ou ne peut pas être ouvert
-     * @throws IllegalArgumentException si le chemin est null ou vide
-     */
-    @Deprecated
-    public static ExcelFile open(String path) throws IOException {
-        if (path == null || path.trim().isEmpty()) {
-            throw new IllegalArgumentException("Le chemin du fichier ne peut pas être null ou vide");
-        }
-        return new ExcelFile(path, true);
-    }
 
     /**
-     * Crée un nouveau fichier Excel.
-     *
-     * @param path Le chemin où créer le fichier Excel
-     * @return Une nouvelle instance d'ExcelFile
-     * @throws IOException si le fichier ne peut pas être créé
-     * @throws IllegalArgumentException si le chemin est null ou vide
-     */
-    @Deprecated
-    public static ExcelFile create(String path) throws IOException {
-        if (path == null || path.trim().isEmpty()) {
-            throw new IllegalArgumentException("Le chemin du fichier ne peut pas être null ou vide");
-        }
-        return new ExcelFile(path, false);
-    }
-
-    /**
-     * Constructeur privé pour l'initialisation interne.
+     * Constructeur package-privé pour l'initialisation interne.
      *
      * @param name Le nom/chemin du fichier
      * @param openIfExists true pour ouvrir un fichier existant, false pour en créer un nouveau
      * @throws IOException en cas d'erreur d'E/S
      */
-    private ExcelFile(String name, boolean openIfExists) throws IOException {
+    ExcelFile(String name, boolean openIfExists) throws IOException {
         File file = new File(name);
         if (openIfExists && file.exists()) {
             logger.info("Ouverture du fichier existant {}", name);
@@ -307,7 +276,7 @@ public class ExcelFile implements WorkbookLifecycleUseCase {
     /**
      * Copie le contenu d'une feuille vers une autre.
      *
-     * @param request LEs paramètres de copie de la feuille
+     * @param request Les paramètres de copie de la feuille
      * @return Le numéro de la dernière ligne copiée
      * @throws IllegalArgumentException si les paramètres sont invalides
      */

@@ -17,6 +17,12 @@ public class ExcelSheetModifier {
      * @throws IllegalArgumentException si les paramètres sont invalides
      */
     public void deleteFirstLineContaining(Sheet sheet, String searchValue) {
+        if (sheet == null) {
+            throw new IllegalArgumentException("La feuille n'existe pas.");
+        }
+        if (searchValue == null) {
+            throw new IllegalArgumentException("La chaine à rechercher n'existe pas.");
+        }
         if (sheet.getRow(0) == null) {
             throw new IllegalArgumentException("Première ligne de la feuille inexistante");
         }
