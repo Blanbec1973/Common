@@ -13,7 +13,7 @@ public class ExcelSheetModifier {
      * Supprime la première ligne si elle contient la chaîne spécifiée.
      *
      * @param sheet Le nom de la feuille
-     * @param string La chaîne à rechercher dans la première cellule
+     * @param searchValue La chaîne à rechercher dans la première cellule
      * @throws IllegalArgumentException si les paramètres sont invalides
      */
     public void deleteFirstLineContaining(Sheet sheet, String searchValue) {
