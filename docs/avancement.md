@@ -47,12 +47,11 @@ Les points les plus importants à terminer maintenant sont :
 - rendre `SpreadsheetUseCase` plus applicatif,
 - retirer progressivement l'API statique de transition.
 
-## Stabilisation avant Java 25
+## Migration Java 25
 
-La cible de compilation reste Java 21 pour cette étape. La compilation Maven utilise `--release`
-et le pipeline Azure est aligné sur JDK 21. Les contrôles ArchUnit sur les dépendances
+La cible de compilation Maven est Java 25 via `--release`, avec Maven Compiler Plugin 3.14.1.
+Le workflow GitHub Actions utilise Temurin 25 et exécute `mvn verify` avant le déploiement.
+JaCoCo 0.8.15 prend en charge les classes du JDK 25. Les contrôles ArchUnit sur les dépendances
 `application`/`infrastructure` et les cycles restent différés jusqu'à la refonte correspondante ;
 les autres contrôles d'architecture restent exécutés.
-JaCoCo est en version 0.8.15 pour que son agent prenne en charge les classes du JDK 25 utilisé
-localement, tout en conservant la cible de compilation Java 21.
 
