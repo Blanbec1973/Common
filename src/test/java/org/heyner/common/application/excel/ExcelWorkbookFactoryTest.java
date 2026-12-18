@@ -25,43 +25,39 @@ class ExcelWorkbookFactoryTest {
 
     @Test
     void openReturnsWorkbookWhenFileExists() {
-        try (WorkbookLifecycleUseCase workbook = workbookFactory.open(existingFile)) {
-            assertNotNull(workbook);
-        } catch (IOException e) {
-            fail(e.getMessage());
-        }
+        assertDoesNotThrow(() -> {
+            try (WorkbookLifecycleUseCase workbook = workbookFactory.open(existingFile)) {
+                assertNotNull(workbook);
+            }
+        });
     }
 
     @Test
     void createReturnsWorkbookWhenFileDoesNotExist() {
         String newFile = baseDir + "/FactoryCreate.xlsx";
-        try {
+        assertDoesNotThrow(() -> {
             Files.deleteIfExists(Path.of(newFile));
-        } catch (IOException e) {
-            fail(e.getMessage());
-        }
+        });
 
-        try (WorkbookLifecycleUseCase workbook = workbookFactory.create(newFile)) {
-            assertNotNull(workbook);
-        } catch (IOException e) {
-            fail(e.getMessage());
-        }
+        assertDoesNotThrow(() -> {
+            try (WorkbookLifecycleUseCase workbook = workbookFactory.create(newFile)) {
+                assertNotNull(workbook);
+            }
+        });
     }
 
     @Test
     void createThenSaveCreatesFileOnDisk() {
         String newFile = baseDir + "/FactoryCreateAndSave.xlsx";
-        try {
+        assertDoesNotThrow(() -> {
             Files.deleteIfExists(Path.of(newFile));
-        } catch (IOException e) {
-            fail(e.getMessage());
-        }
+        });
 
-        try (WorkbookLifecycleUseCase workbook = workbookFactory.create(newFile)) {
-            workbook.save();
-        } catch (IOException e) {
-            fail(e.getMessage());
-        }
+        assertDoesNotThrow(() -> {
+            try (WorkbookLifecycleUseCase workbook = workbookFactory.create(newFile)) {
+                workbook.save();
+            }
+        });
 
         assertTrue(Files.exists(Path.of(newFile)));
     }
