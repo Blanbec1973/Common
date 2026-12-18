@@ -42,7 +42,7 @@ public class ParameterAdapter implements ConfigurationPort {
             prop.load(input);
             loaded = true;
             logger.info("Configuration chargée avec succès depuis le fichier externe '{}'", nomFichier);
-        } catch (IOException e) {
+        } catch (IOException _) {
             logger.warn("Fichier externe non trouvé ou illisible : {}", nomFichier);
         }
 
