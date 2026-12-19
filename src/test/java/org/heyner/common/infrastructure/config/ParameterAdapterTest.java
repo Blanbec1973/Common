@@ -22,11 +22,6 @@ class ParameterAdapterTest {
         tempString = parameter.getProperty("Parameter2");
         assertNull(tempString);
     }
-    @Test
-    void testGetVersion() {
-        String tempString= parameter.getVersion();
-        assertEquals("version",tempString);
-    }
     @Test()
     void testGetNomFichierBase2() {
         assertDoesNotThrow(()->new ParameterAdapter("config2properties"));

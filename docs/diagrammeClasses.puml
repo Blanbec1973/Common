@@ -1,0 +1,193 @@
+@startuml
+title Common - Diagramme de classes (etat actuel)
+
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "application.port.in" {
+    interface WorkbookFactoryUseCase {
+        +open(path: String): WorkbookLifecycleUseCase
+        +create(path: String): WorkbookLifecycleUseCase
+    }
+
+    interface WorkbookLifecycleUseCase {
+        +save(): void
+        +close(): void
+    }
+
+    interface SpreadsheetUseCase {
+        +copySheet(...)
+        +copyRange(...)
+        +deleteFirstLineContaining(request): void
+        +createSheet(sheetName): Sheet
+        +getCell(...): Cell
+        +getCellValue(...): String
+        +rowCount(...): Integer
+    }
+
+    interface ParameterPort {
+        +getProperty(key: String): String
+    }
+}
+
+package "application.port.out" {
+    interface ConfigurationPort {
+        +getProperty(key: String): String
+    }
+
+    interface PromptPort {
+        +askYesOrNo(message: String): boolean
+    }
+
+    class WorkbookPort
+    class SpreadSheetPort
+}
+
+package "application" {
+    class Parameter {
+        -configuration: ConfigurationPort
+        +getProperty(key: String): String
+    }
+}
+
+package "application.excel" {
+    class ExcelWorkbookFactory {
+        +open(path: String): WorkbookLifecycleUseCase
+        +create(path: String): WorkbookLifecycleUseCase
+    }
+
+    class ExcelFile {
+        -workbook: Workbook
+        -reader: ExcelReader
+        -writer: ExcelWriter
+        -sheetModifier: ExcelSheetModifier
+        -sheetCopier: ExcelSheetCopier
+        +save(): void
+        +getCell(...): Cell
+        +getCellValue(...): String
+        +copySheet(request: CopySheetRequest): Integer
+        +deleteFirstLineContaining(request: DeleteFirstLineRequest): void
+        +close(): void
+    }
+}
+
+package "application.model" {
+    class CopySheetRequest <<record>> {
+        +sourceSheet: Sheet
+        +targetSheet: Sheet
+        +ignoreFirstLine: boolean
+        +targetRowOffset: int
+    }
+
+    class DeleteFirstLineRequest <<record>> {
+        +sheetName: String
+        +searchValue: String
+    }
+}
+
+package "infrastructure.config" {
+    class ParameterAdapter {
+        -prop: Properties
+        +getProperty(key: String): String
+    }
+
+    class Parameters <<factory>> {
+        {static} +fromFile(fileName: String): ParameterPort
+    }
+}
+
+package "infrastructure.cli" {
+    class PromptUtil {
+        +askYesOrNo(message: String): boolean
+    }
+}
+
+package "infrastructure.excel" {
+    class ExcelReader {
+        -workbook: Workbook
+        +getCell(...): Cell
+        +getCellValue(...): String
+        +rowCount(...): Integer
+    }
+
+    class ExcelWriter {
+        -workbook: Workbook
+        -name: String
+        +save(): void
+        {static} +removeRow(sheet: XSSFSheet, rowIndex: int): void
+    }
+
+    class ExcelSheetCopier {
+        +copyCell(sourceCell: Cell, destCell: Cell): void
+        +copyRange(inputSheet: Sheet, outputSheet: Sheet, range: CellRangeAddress): void
+        +copySheet(request: CopySheetRequest): Integer
+    }
+
+    class ExcelSheetModifier {
+        +deleteFirstLineContaining(sheet: Sheet, searchValue: String): void
+        +removeRow(sheet: XSSFSheet, rowIndex: int): void
+        +createSheet(workbook: Workbook, sheetName: String): Sheet
+    }
+
+    class ExcelConstants <<utility>>
+}
+
+package "infrastructure.filesystem" {
+    class FileUtils <<utility>> {
+        {static} +addSuffixToFileName(filePath: Path, suffix: String): String
+    }
+}
+
+package "shared" {
+    class Messages <<utility>>
+}
+
+package "shared.exception" {
+    class ExcelWriteException
+}
+
+WorkbookLifecycleUseCase ..|> AutoCloseable
+ExcelWorkbookFactory ..|> WorkbookFactoryUseCase
+ExcelFile ..|> WorkbookLifecycleUseCase
+Parameter ..|> ParameterPort
+ParameterAdapter ..|> ConfigurationPort
+PromptUtil ..|> PromptPort
+ExcelWriteException --|> RuntimeException
+
+ExcelWorkbookFactory ..> ExcelFile : cree
+ExcelWorkbookFactory ..> WorkbookLifecycleUseCase : retourne
+ExcelFile *-- ExcelReader
+ExcelFile *-- ExcelWriter
+ExcelFile *-- ExcelSheetModifier
+ExcelFile *-- ExcelSheetCopier
+ExcelFile ..> CopySheetRequest
+ExcelFile ..> DeleteFirstLineRequest
+ExcelSheetCopier ..> CopySheetRequest
+ExcelSheetModifier ..> ExcelWriter : removeRow()
+ExcelWriter ..> ExcelWriteException
+Parameter --> ConfigurationPort : lit via
+Parameters ..> Parameter : cree
+Parameters ..> ParameterAdapter : assemble
+
+note right of SpreadsheetUseCase
+  Les types POI sont encore exposes.
+  Aucune classe actuelle ne l'implemente.
+end note
+
+note right of WorkbookPort
+  Ports placeholders : classes vides,
+  sans implementation ni lien actif.
+end note
+
+note bottom of Parameter
+  Parameter depend du port ConfigurationPort.
+  Parameters assemble l'adaptateur concret.
+end note
+
+note bottom of ExcelFile
+  ExcelFile expose aussi plusieurs types POI
+  dans son API publique.
+end note
+
+@enduml

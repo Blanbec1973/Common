@@ -7,11 +7,21 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ParameterFacadeTest {
-    private final ParameterPort parameter = new Parameter("config.properties");
+    private final ParameterPort parameter = new Parameter(key -> {
+        if (key == null || key.trim().isEmpty()) {
+            return null;
+        }
+        return Map.of(
+                "url", "testURL",
+                "Parameter", "My Parameter"
+        ).get(key);
+    });
 
     @Test
     void getPropertyReturnsConfiguredValues() {
@@ -28,21 +38,8 @@ class ParameterFacadeTest {
     }
 
     @Test
-    void getVersionReturnsConfiguredVersion() {
-        assertEquals("version", parameter.getVersion());
-    }
-
-    @Test
-    void constructorLoadsFromClasspathWhenExternalFileIsMissing() {
-        ParameterPort param = new Parameter("config.properties");
-        assertEquals("testURL", param.getProperty("url"));
-    }
-
-    @ParameterizedTest
-    @NullSource
-    @ValueSource(strings = {"", " "})
-    void constructorRejectsInvalidFileName(String invalidFileName) {
-        assertThrows(IllegalArgumentException.class, () -> new Parameter(invalidFileName));
+    void constructorRejectsNullConfiguration() {
+        assertThrows(IllegalArgumentException.class, () -> new Parameter(null));
     }
 
     @ParameterizedTest

@@ -1,51 +1,50 @@
 # État d'avancement du plan
 
-Base de lecture : version du code fournie dans `sources12-06.zip`.
+Base de lecture : code actuel du dépôt.
 
 ## Vue d'ensemble
 
-Le projet a bien avancé sur la structuration hexagonale et l'extraction des adaptateurs techniques.
-Les ports d'entrée existent, la façade Excel est en train de se stabiliser, mais plusieurs contrats exposent encore directement Apache POI.
-L'objectif suivant est donc surtout de **réduire le couplage POI dans l'API applicative** et de **remplacer les classes/ports placeholders par de vrais contrats**.
+Le découpage hexagonal et les adaptateurs techniques sont bien amorcés. Les ports d'entrée, la configuration, le prompt et le cycle de vie du workbook sont stabilisés, mais Apache POI remonte encore dans l'application. La priorité actuelle est donc de finaliser les contrats, retirer les dépendances techniques de l'API publique et verrouiller l'architecture par des tests.
 
-## Plan en 20 points
+## Plan priorisé
 
-| # | Point de travail | Statut | Commentaire |
-|---:|---|---|---|
-| 1 | Définir les frontières `domain` / `application` / `infrastructure` | ✅ Fait | Le découpage de base est en place. |
-| 2 | Créer l'arborescence cible des packages | ✅ Fait | Les packages sont organisés autour de `application`, `infrastructure` et `shared`. |
-| 3 | Lister les cas d'usage applicatifs | ✅ Fait | Les usages Excel, CLI et config ont été identifiés. |
-| 4 | Séparer le métier des détails techniques | 🟡 En cours | La séparation progresse, mais l'API applicative expose encore POI. |
-| 5 | Définir les ports sortants | 🟡 Partiellement fait | `PromptPort` et `ConfigurationPort` existent, mais `WorkbookPort` et `SpreadSheetPort` sont encore des squelettes. |
-| 6 | Définir les ports entrants | ✅ Fait | `WorkbookLifecycleUseCase`, `WorkbookFactoryUseCase` et `SpreadsheetUseCase` sont présents. |
-| 7 | Isoler le modèle de données utile | 🟡 Partiellement fait | `CopySheetRequest` et `DeleteFirstLineRequest` existent, mais `CopySheetRequest` utilise encore `Sheet` POI. |
-| 8 | Déplacer l'orchestration dans l'application | 🟡 En cours | `ExcelFile` joue le rôle de façade, mais contient encore beaucoup de logique d'orchestration. |
-| 9 | Laisser Apache POI dans l'infrastructure | 🟡 En cours | Les adaptateurs POI sont regroupés, mais des types POI remontent encore dans l'API applicative. |
-| 10 | Clarifier le sens des dépendances | 🟡 En cours | La direction est bonne, mais `SpreadsheetUseCase` et certains modèles gardent des dépendances techniques. |
-| 11 | Préparer le socle de tests par couche | 🟡 Partiellement fait | Les tests d'infrastructure et de façade existent déjà, mais la couche application reste à stabiliser. |
-| 12 | Valider la migration sans régression | 🟡 En cours | Les refactorings successifs gardent le comportement, mais le legacy n'est pas encore complètement éteint. |
-| 13 | Stabiliser `PromptPort` / `PromptUtil` | ✅ Fait | Le port et son adaptateur CLI sont en place. |
-| 14 | Stabiliser `ConfigurationPort` / `Parameter` | ✅ Fait | La config est portée par l'infrastructure et isolée de l'application. |
-| 15 | Stabiliser `WorkbookLifecycleUseCase` / `WorkbookFactoryUseCase` | ✅ Fait | Le cycle de vie du workbook est séparé de sa création. |
-| 16 | Retirer l'API statique `open/create` de la cible finale | 🟡 Partiellement fait | Les méthodes sont dépréciées, mais encore présentes. |
-| 17 | Faire sortir les types POI de l'API publique | 🟡 En cours | `SpreadsheetUseCase` et `CopySheetRequest` exposent encore `Sheet`, `Cell` et `CellRangeAddress`. |
-| 18 | Refaire `SpreadsheetUseCase` autour d'objets de requête | 🟡 En cours | Les `request objects` existent déjà pour la copie/suppression, mais le port reste à refondre. |
-| 19 | Remplacer les classes placeholders `WorkbookPort` / `SpreadSheetPort` | ❌ À faire | Ce sont encore des squelettes, pas de vrais contrats. |
-| 20 | Finaliser la documentation et nettoyer le legacy | ❌ À faire | Il restera à épurer les signatures et les dépendances restantes une fois l'API stabilisée. |
+| # | Point de travail | Priorité | Statut | Commentaire |
+|---:|---|---|---|---|
+| 1 | Définir les frontières `domain` / `application` / `infrastructure` | P2 | ✅ Fait | Le découpage de base est en place. |
+| 2 | Créer l'arborescence cible des packages | P2 | ✅ Fait | Les packages sont organisés autour de `application`, `infrastructure` et `shared`. |
+| 3 | Lister les cas d'usage applicatifs | P1 | ✅ Fait | Les usages Excel, CLI et configuration sont identifiés. |
+| 4 | Séparer le métier des détails techniques | P0 | 🟡 En cours | `ExcelFile` contient encore POI et beaucoup de logique technique. |
+| 5 | Remplacer les ports sortants par de vrais contrats | P0 | ❌ À faire | `WorkbookPort` et `SpreadSheetPort` sont encore des squelettes. |
+| 6 | Définir les ports entrants | P1 | ✅ Fait | `WorkbookLifecycleUseCase`, `WorkbookFactoryUseCase` et `SpreadsheetUseCase` existent. |
+| 7 | Isoler le modèle de données utile | P0 | 🟡 Partiellement fait | Les requêtes existent, mais `CopySheetRequest` utilise encore `Sheet` POI. |
+| 8 | Déplacer l'orchestration dans l'application | P1 | 🟡 En cours | `ExcelFile` reste à la fois façade, orchestration et adaptateur de services. |
+| 9 | Laisser Apache POI dans l'infrastructure | P0 | 🟡 En cours | POI est présent dans les adaptateurs, mais ses types remontent dans l'application. |
+| 10 | Clarifier le sens des dépendances | P0 | 🟡 En cours | `Parameter` dépend désormais de `ConfigurationPort`; les autres ports sortants restent à finaliser. |
+| 11 | Préparer le socle de tests par couche | P1 | 🟡 Partiellement fait | La suite couvre 124 tests, dont 122 réussis et 2 désactivés sur ArchUnit. |
+| 12 | Valider la migration sans régression | P1 | 🟡 En cours | Les tests restent verts, mais les règles d'architecture bloquantes restent désactivées. |
+| 13 | Stabiliser `PromptPort` / `PromptUtil` | P2 | ✅ Fait | Le port et son adaptateur CLI sont en place. |
+| 14 | Stabiliser `ConfigurationPort` / `Parameter` | P2 | ✅ Fait | `Parameter` reçoit `ConfigurationPort` et `Parameters` assemble l'adaptateur de configuration. |
+| 15 | Stabiliser `WorkbookLifecycleUseCase` / `WorkbookFactoryUseCase` | P1 | ✅ Fait | Le cycle de vie du workbook est séparé de sa création. |
+| 16 | Retirer l'API statique `open/create` de la cible finale | P1 | 🟡 Partiellement fait | Les méthodes restent disponibles comme API de transition. |
+| 17 | Faire sortir les types POI de l'API publique | P0 | 🟡 En cours | `SpreadsheetUseCase`, `ExcelFile` et `CopySheetRequest` exposent encore POI. |
+| 18 | Refaire `SpreadsheetUseCase` autour d'objets neutres | P0 | 🟡 En cours | Remplacer les feuilles, cellules et plages POI par des identifiants et requêtes métier. |
+| 19 | Activer les contrôles ArchUnit bloquants | P1 | ❌ À faire | Réactiver les règles application/infrastructure et absence de cycles après refonte. |
+| 20 | Finaliser la documentation et nettoyer le legacy | P2 | ❌ À faire | Après stabilisation des contrats : nettoyer les signatures, compléter le README et l'API publique. |
 
 ## Lecture rapide
 
-Les points les plus avancés sont :
-- les frontières de couches,
-- l'arborescence des packages,
-- les ports d'entrée,
-- `PromptPort`, `ConfigurationPort` et le cycle de vie du workbook.
+Les fondations sont en place : séparation des packages, cas d'usage Excel/configuration/CLI, ports entrants et adaptateurs stabilisés. Les chantiers prioritaires sont désormais l'isolation complète d'Apache POI, l'implémentation des ports sortants, la simplification de `ExcelFile` et la stabilisation de `SpreadsheetUseCase`.
 
-Les points les plus importants à terminer maintenant sont :
-- faire disparaître POI de l'API publique,
-- remplacer les squelettes de ports sortants,
-- rendre `SpreadsheetUseCase` plus applicatif,
-- retirer progressivement l'API statique de transition.
+Ensuite seulement : réactiver ArchUnit, ajouter les tests de bordure et de régression, retirer l'API statique legacy, puis industrialiser la CI et compléter la documentation. La sécurité des dépendances, la qualité du code et les tests restent des sujets maintenus, sans bloquer sur ces points tant que les contrats applicatifs ne sont pas stabilisés.
+
+## Qualité, sécurité et CI
+
+- **Dépendances** : Log4j est en version 2.25.4, les dépendances sont récentes et aucun conflit connu n'est recensé.
+- **Sécurité** : automatiser régulièrement les analyses Maven et Dependabot/Renovate pour détecter les nouvelles CVE.
+- **Couverture** : mesurer les métriques à jour après la refonte. Cible proposée : plus de 90 % d'instructions et plus de 80 % de branches.
+- **Tests** : conserver les tests d'application, d'infrastructure et d'intégration, puis ajouter des tests de ports et des cas limites.
+- **CI/CD** : Maven `verify` est déjà exécuté avant le déploiement ; ajouter ensuite scanner de dépendances, analyse statique, qualité bloquante et publication automatisée.
+- **Documentation** : après gel du contrat public, fournir un README d'installation, un guide d'intégration, un guide de contribution et la JavaDoc des API publiques.
 
 ## Migration Java 25
 

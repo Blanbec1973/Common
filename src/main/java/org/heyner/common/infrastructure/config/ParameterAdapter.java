@@ -76,13 +76,5 @@ public class ParameterAdapter implements ConfigurationPort {
         return prop.getProperty(nomProperty);
     }
 
-    /**
-     * Récupère la version de l'application depuis la configuration.
-     *
-     * @return La version de l'application, ou null si non définie
-     */
-    public String getVersion() {
-        return prop.getProperty("version");
-    }
 }
 
