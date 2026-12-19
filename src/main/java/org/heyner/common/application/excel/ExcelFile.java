@@ -63,7 +63,7 @@ public class ExcelFile implements WorkbookLifecycleUseCase {
         reader = new ExcelReader(workbook);
         writer = new ExcelWriter(workbook, name);
         sheetCopier = new ExcelSheetCopier();
-        sheetModifier = new ExcelSheetModifier();
+        sheetModifier = new ExcelSheetModifier(workbook);
     }
 
     /**
@@ -182,12 +182,7 @@ public class ExcelFile implements WorkbookLifecycleUseCase {
             throw new IllegalArgumentException("La requête ne peut pas être null");
         }
 
-        Sheet sheet = workbook.getSheet(request.sheetName());
-        if (sheet == null) {
-            throw new IllegalArgumentException("La feuille n'existe pas : " + request.sheetName());
-        }
-
-        sheetModifier.deleteFirstLineContaining(sheet, request.searchValue());
+        sheetModifier.deleteFirstLineContaining(request);
     }
 
     /**

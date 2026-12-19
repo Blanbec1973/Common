@@ -5,6 +5,7 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.heyner.common.application.model.DeleteFirstLineRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -17,8 +18,8 @@ class ExcelSheetModifierTest {
 
     @BeforeEach
     void setUp() {
-        sheetModifier = new ExcelSheetModifier();
         workbook = new XSSFWorkbook();
+        sheetModifier = new ExcelSheetModifier(workbook);
         sheet = (XSSFSheet) workbook.createSheet("TestSheet");
     }
 
@@ -31,7 +32,7 @@ class ExcelSheetModifierTest {
         Row row2 = sheet.createRow(1);
         row2.createCell(0).setCellValue("NextRow");
 
-        sheetModifier.deleteFirstLineContaining(sheet, "SearchString");
+        sheetModifier.deleteFirstLineContaining(new DeleteFirstLineRequest("TestSheet", "SearchString"));
 
         assertEquals("NextRow", sheet.getRow(0).getCell(0).getStringCellValue());
     }
@@ -45,31 +46,30 @@ class ExcelSheetModifierTest {
         Row row2 = sheet.createRow(1);
         row2.createCell(0).setCellValue("SecondRow");
 
-        sheetModifier.deleteFirstLineContaining(sheet, "DifferentString");
+        sheetModifier.deleteFirstLineContaining(new DeleteFirstLineRequest("TestSheet", "DifferentString"));
 
         assertEquals("OriginalString", sheet.getRow(0).getCell(0).getStringCellValue());
         assertEquals("SecondRow", sheet.getRow(1).getCell(0).getStringCellValue());
     }
 
     @Test
-    void deleteFirstLineContainingThrowsExceptionWhenSheetIsNull() {
+    void deleteFirstLineContainingThrowsExceptionWhenRequestIsNull() {
         assertThrows(IllegalArgumentException.class,
-            () -> sheetModifier.deleteFirstLineContaining(null, "test"));
+            () -> sheetModifier.deleteFirstLineContaining(null));
     }
 
     @Test
-    void deleteFirstLineContainingThrowsExceptionWhenStringIsNull() {
-        Row row = sheet.createRow(0);
-        row.createCell(0).setCellValue("Test");
+    void deleteFirstLineContainingThrowsExceptionWhenSheetDoesNotExist() {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+            () -> sheetModifier.deleteFirstLineContaining(new DeleteFirstLineRequest("MissingSheet", "test")));
 
-        assertThrows(IllegalArgumentException.class,
-            () -> sheetModifier.deleteFirstLineContaining(sheet, null));
+        assertEquals("La feuille n'existe pas : MissingSheet", exception.getMessage());
     }
 
     @Test
     void deleteFirstLineContainingThrowsExceptionWhenFirstRowDoesNotExist() {
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-            () -> sheetModifier.deleteFirstLineContaining(sheet, "SearchString"));
+            () -> sheetModifier.deleteFirstLineContaining(new DeleteFirstLineRequest("TestSheet", "SearchString")));
 
         assertEquals("Première ligne de la feuille inexistante", exception.getMessage());
     }
@@ -80,7 +80,7 @@ class ExcelSheetModifierTest {
         row.createCell(0).setCellValue("Data");
 
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-            () -> sheetModifier.deleteFirstLineContaining(sheet, "Data"));
+            () -> sheetModifier.deleteFirstLineContaining(new DeleteFirstLineRequest("TestSheet", "Data")));
 
         assertEquals("Première ligne de la feuille inexistante", exception.getMessage());
     }

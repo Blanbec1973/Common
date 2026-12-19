@@ -5,35 +5,46 @@ import org.apache.logging.log4j.Logger;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
+import org.heyner.common.application.model.DeleteFirstLineRequest;
 
 
 public class ExcelSheetModifier {
     private static final Logger logger = LogManager.getLogger(ExcelSheetModifier.class);
+    private final Workbook workbook;
+
+    public ExcelSheetModifier(Workbook workbook) {
+        if (workbook == null) {
+            throw new IllegalArgumentException("Le classeur ne peut pas être null");
+        }
+        this.workbook = workbook;
+    }
     /**
      * Supprime la première ligne si elle contient la chaîne spécifiée.
      *
-     * @param sheet Le nom de la feuille
-     * @param searchValue La chaîne à rechercher dans la première cellule
+     * @param request le nom de la feuille et la chaîne à rechercher
      * @throws IllegalArgumentException si les paramètres sont invalides
      */
-    public void deleteFirstLineContaining(Sheet sheet, String searchValue) {
+    public void deleteFirstLineContaining(DeleteFirstLineRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("La requête ne peut pas être null");
+        }
+
+        Sheet sheet = workbook.getSheet(request.sheetName());
         if (sheet == null) {
-            throw new IllegalArgumentException("La feuille n'existe pas.");
+            throw new IllegalArgumentException("La feuille n'existe pas : " + request.sheetName());
         }
-        if (searchValue == null) {
-            throw new IllegalArgumentException("La chaine à rechercher n'existe pas.");
-        }
+
         if (sheet.getRow(0) == null) {
             throw new IllegalArgumentException("Première ligne de la feuille inexistante");
         }
 
-        if (searchValue.equals(sheet.getRow(0).getCell(0).getStringCellValue())) {
+        if (request.searchValue().equals(sheet.getRow(0).getCell(0).getStringCellValue())) {
             removeRow((XSSFSheet) sheet, 0);
             logger.info("Première ligne supprimée");
         } else {
             Object cellValue = sheet.getRow(0).getCell(0).getStringCellValue();
             logger.info("Première cellule {} <> {} ==> suppression de la première ligne ignorée",
-                    cellValue, searchValue);
+                    cellValue, request.searchValue());
         }
     }
 
