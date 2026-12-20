@@ -94,5 +94,19 @@ public final class DefaultExcelService implements ExcelService {
         }
         excelFilePort.createSheet(sheetName);
     }
+
+    @Override
+    public void evaluateFormulaCell(String sheetName, int rowNum, int colNum) {
+        if (sheetName == null || sheetName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Le nom de la feuille ne peut pas être null ou vide");
+        }
+        if (rowNum < 0) {
+            throw new IllegalArgumentException("Le numéro de ligne doit être positif ou nul");
+        }
+        if (colNum < 0) {
+            throw new IllegalArgumentException("Le numéro de colonne doit être positif ou nul");
+        }
+        excelFilePort.evaluateFormulaCell(sheetName, rowNum, colNum);
+    }
 }
     

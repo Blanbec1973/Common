@@ -18,4 +18,5 @@ public interface ExcelService extends AutoCloseable {
     void copySheet(Path source, Path target);
     void deleteFirstLineContaining(DeleteFirstLineRequest request);
     void removeRow(String sheetName, int rowIndex);
+    void evaluateFormulaCell(String sheetName, int rowNum, int colNum);
 }

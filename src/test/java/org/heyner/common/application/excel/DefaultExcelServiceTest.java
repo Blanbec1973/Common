@@ -176,6 +176,48 @@ class DefaultExcelServiceTest {
         assertEquals("Data", port.createdSheetName);
     }
 
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "  "})
+    void evaluateFormulaCellRejectsNullOrBlankSheetNameBeforeCallingPort(String sheetName) {
+        RecordingExcelFilePort port = new RecordingExcelFilePort();
+        DefaultExcelService service = new DefaultExcelService(port);
+
+        assertThrows(IllegalArgumentException.class, () -> service.evaluateFormulaCell(sheetName, 0, 0));
+        assertFalse(port.evaluateFormulaCellCalled);
+    }
+
+    @Test
+    void evaluateFormulaCellRejectsNegativeRowBeforeCallingPort() {
+        RecordingExcelFilePort port = new RecordingExcelFilePort();
+        DefaultExcelService service = new DefaultExcelService(port);
+
+        assertThrows(IllegalArgumentException.class, () -> service.evaluateFormulaCell("Data", -1, 0));
+        assertFalse(port.evaluateFormulaCellCalled);
+    }
+
+    @Test
+    void evaluateFormulaCellRejectsNegativeColumnBeforeCallingPort() {
+        RecordingExcelFilePort port = new RecordingExcelFilePort();
+        DefaultExcelService service = new DefaultExcelService(port);
+
+        assertThrows(IllegalArgumentException.class, () -> service.evaluateFormulaCell("Data", 0, -1));
+        assertFalse(port.evaluateFormulaCellCalled);
+    }
+
+    @Test
+    void evaluateFormulaCellDelegatesCoordinatesToPort() {
+        RecordingExcelFilePort port = new RecordingExcelFilePort();
+        DefaultExcelService service = new DefaultExcelService(port);
+
+        service.evaluateFormulaCell("Data", 4, 2);
+
+        assertTrue(port.evaluateFormulaCellCalled);
+        assertEquals("Data", port.formulaSheetName);
+        assertEquals(4, port.formulaRowNum);
+        assertEquals(2, port.formulaColNum);
+    }
+
     private static final class RecordingExcelFilePort implements ExcelFilePort {
         private boolean rowCountCalled;
         private boolean getCellValueByAddressCalled;
@@ -185,25 +227,33 @@ class DefaultExcelServiceTest {
         private String sheetName;
         private String address;
         private String createdSheetName;
+        private String formulaSheetName;
         private int columnIndex;
         private int rowIndex;
+        private int formulaRowNum;
+        private int formulaColNum;
         private Integer rowCountResult;
         private DeleteFirstLineRequest deleteFirstLineRequest;
+        private boolean evaluateFormulaCellCalled;
 
         @Override
         public void open(Path path) {
+            // No-op for testing
         }
 
         @Override
         public void create(Path path) {
+            // No-op for testing
         }
 
         @Override
         public void save() {
+            // No-op for testing
         }
 
         @Override
         public void close() {
+            // No-op for testing
         }
 
         @Override
@@ -216,10 +266,12 @@ class DefaultExcelServiceTest {
 
         @Override
         public void copySheet(Path source, Path target) {
+            // No-op for testing
         }
 
         @Override
         public void removeRow(String sheetName, int rowIndex) {
+            // No-op for testing
         }
 
         @Override
@@ -249,6 +301,14 @@ class DefaultExcelServiceTest {
         public void createSheet(String sheetName) {
             createSheetCalled = true;
             createdSheetName = sheetName;
+        }
+
+        @Override
+        public void evaluateFormulaCell(String sheetName, int rowNum, int colNum) {
+            evaluateFormulaCellCalled = true;
+            formulaSheetName = sheetName;
+            formulaRowNum = rowNum;
+            formulaColNum = colNum;
         }
     }
 }

@@ -147,4 +147,25 @@ class ExcelBootstrapTest {
             assertEquals("by coordinates", excel.getCellValue("Data", 1, 1));
         }
     }
+
+    @Test
+    void evaluateFormulaCellIsAvailableThroughPublicService() throws Exception {
+        Path path = tempDir.resolve("formula.xlsx");
+        try (XSSFWorkbook workbook = new XSSFWorkbook();
+             OutputStream outputStream = Files.newOutputStream(path)) {
+            workbook.createSheet("Data").createRow(0).createCell(0).setCellValue(2);
+            workbook.getSheet("Data").getRow(0).createCell(1).setCellValue(3);
+            workbook.getSheet("Data").getRow(0).createCell(2).setCellFormula("A1+B1");
+            workbook.write(outputStream);
+        }
+
+        try (ExcelService excel = ExcelBootstrap.open(path)) {
+            excel.evaluateFormulaCell("Data", 0, 2);
+            excel.save();
+        }
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook(path.toFile())) {
+            assertEquals(5.0, workbook.getSheet("Data").getRow(0).getCell(2).getNumericCellValue(), 0.001);
+        }
+    }
 }

@@ -23,4 +23,5 @@ public interface ExcelFilePort extends AutoCloseable {
     void removeRow(String sheetName, int rowIndex);
     void deleteFirstLineContaining(DeleteFirstLineRequest request);
     void createSheet(String sheetName);
+    void evaluateFormulaCell(String sheetName, int rowNum, int colNum);
 }

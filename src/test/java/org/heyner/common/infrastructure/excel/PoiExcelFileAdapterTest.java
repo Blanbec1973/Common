@@ -89,6 +89,63 @@ class PoiExcelFileAdapterTest {
         assertThrows(IllegalStateException.class, () -> adapter.createSheet("Data"));
     }
 
+    @Test
+    void evaluateFormulaCellStoresCalculatedValue() throws Exception {
+        Path path = tempDir.resolve("formula.xlsx");
+        createFormulaWorkbookFixture(path);
+
+        try (PoiExcelFileAdapter adapter = new PoiExcelFileAdapter()) {
+            adapter.open(path);
+            adapter.evaluateFormulaCell("Data", 0, 2);
+            adapter.save();
+        }
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook(path.toFile())) {
+            assertEquals("A1+B1", workbook.getSheet("Data").getRow(0).getCell(2).getCellFormula());
+            assertEquals(5.0, workbook.getSheet("Data").getRow(0).getCell(2).getNumericCellValue(), 0.001);
+        }
+    }
+
+    @Test
+    void evaluateFormulaCellRejectsCallWhenWorkbookIsNotOpen() {
+        PoiExcelFileAdapter adapter = new PoiExcelFileAdapter();
+
+        assertThrows(IllegalStateException.class, () -> adapter.evaluateFormulaCell("Data", 0, 0));
+    }
+
+    @Test
+    void evaluateFormulaCellRejectsMissingSheet() throws IOException {
+        Path path = tempDir.resolve("formula-missing-sheet.xlsx");
+        createFormulaWorkbookFixture(path);
+
+        try (PoiExcelFileAdapter adapter = new PoiExcelFileAdapter()) {
+            adapter.open(path);
+            assertThrows(IllegalArgumentException.class, () -> adapter.evaluateFormulaCell("Missing", 0, 0));
+        }
+    }
+
+    @Test
+    void evaluateFormulaCellRejectsMissingRow() throws IOException {
+        Path path = tempDir.resolve("formula-missing-row.xlsx");
+        createFormulaWorkbookFixture(path);
+
+        try (PoiExcelFileAdapter adapter = new PoiExcelFileAdapter()) {
+            adapter.open(path);
+            assertThrows(IllegalArgumentException.class, () -> adapter.evaluateFormulaCell("Data", 1, 0));
+        }
+    }
+
+    @Test
+    void evaluateFormulaCellRejectsMissingCell() throws IOException {
+        Path path = tempDir.resolve("formula-missing-cell.xlsx");
+        createFormulaWorkbookFixture(path);
+
+        try (PoiExcelFileAdapter adapter = new PoiExcelFileAdapter()) {
+            adapter.open(path);
+            assertThrows(IllegalArgumentException.class, () -> adapter.evaluateFormulaCell("Data", 0, 3));
+        }
+    }
+
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = {"", "  "})
@@ -307,6 +364,17 @@ class PoiExcelFileAdapterTest {
             Sheet sheet = workbook.createSheet("Data");
             sheet.createRow(0).createCell(0).setCellValue("by address");
             sheet.createRow(1).createCell(1).setCellValue("by coordinates");
+            workbook.write(outputStream);
+        }
+    }
+
+    private void createFormulaWorkbookFixture(Path path) throws IOException {
+        try (XSSFWorkbook workbook = new XSSFWorkbook();
+             OutputStream outputStream = Files.newOutputStream(path)) {
+            Sheet sheet = workbook.createSheet("Data");
+            sheet.createRow(0).createCell(0).setCellValue(2);
+            sheet.getRow(0).createCell(1).setCellValue(3);
+            sheet.getRow(0).createCell(2).setCellFormula("A1+B1");
             workbook.write(outputStream);
         }
     }

@@ -2,6 +2,8 @@ package org.heyner.common.infrastructure.excel;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFFormulaEvaluator;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
@@ -159,6 +161,28 @@ public final class PoiExcelFileAdapter implements ExcelFilePort {
         if (workbook.getSheet(sheetName) != null) {
             throw new IllegalArgumentException("La feuille existe déjà : " + sheetName);
         }
-        workbook.createSheet(sheetName);
+        sheetModifier.createSheet(workbook, sheetName);
+    }
+
+    @Override
+    public void evaluateFormulaCell(String sheetName, int rowNum, int colNum) {
+        if (workbook == null) {
+            throw new IllegalStateException("Aucun classeur n'est ouvert");
+        }
+
+        XSSFSheet sheet = (XSSFSheet) workbook.getSheet(sheetName);
+        if (sheet == null) {
+            throw new IllegalArgumentException("La feuille n'existe pas : " + sheetName);
+        }
+
+        Row row = sheet.getRow(rowNum);
+        if (row == null) {
+            throw new IllegalArgumentException("La ligne n'existe pas : " + rowNum);
+        }
+        Cell cell = row.getCell(colNum);
+        if (cell == null) {
+            throw new IllegalArgumentException("La cellule n'existe pas aux coordonnées indiquées");
+        }
+        formulaEvaluator.evaluateFormulaCell(cell);
     }
 }
