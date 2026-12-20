@@ -6,9 +6,10 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.heyner.common.application.model.DeleteFirstLineRequest;
+import org.heyner.common.application.port.out.SpreadSheetPort;
 
 
-public class ExcelSheetModifier {
+public class ExcelSheetModifier implements SpreadSheetPort {
     private static final Logger logger = LogManager.getLogger(ExcelSheetModifier.class);
     private final Workbook workbook;
 

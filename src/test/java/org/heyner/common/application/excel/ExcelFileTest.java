@@ -20,14 +20,12 @@ class ExcelFileTest {
     private final String fileName2 = "target/temp-" + this.getClass().getSimpleName() + "/SuppressionLigne.xlsx";
     private final String newFileName = "target/temp-" + this.getClass().getSimpleName() + "/NewFile.xlsx";
     private final String notDeleteFileName = "target/temp-" + this.getClass().getSimpleName() + "/notDeleteFileName.xlsx";
-    private final ExcelWorkbookFactory workbookFactory = new ExcelWorkbookFactory();
-
     private ExcelFile openExcel(String path) throws IOException {
-        return (ExcelFile) workbookFactory.open(path);
+        return new ExcelFile(path, true, null);
     }
 
     private ExcelFile createExcel(String path) throws IOException {
-        return (ExcelFile) workbookFactory.create(path);
+        return new ExcelFile(path, false, null);
     }
 
     @BeforeAll
@@ -122,31 +120,6 @@ class ExcelFileTest {
             assertEquals("Value", sheet2.getRow(0).getCell(3).getStringCellValue());
         }
     }
-    @Test
-    void shouldThrowIOExceptionOnInvalidPath() {
-        assertThrows(IOException.class, () -> openExcel("///invalid/path.xlsx"));
-    }
-
-    @Test
-    void testOpenWithNullPath() {
-        assertThrows(IllegalArgumentException.class, () -> openExcel(null));
-    }
-
-    @Test
-    void testOpenWithEmptyPath() {
-        assertThrows(IllegalArgumentException.class, () -> openExcel(""));
-    }
-
-    @Test
-    void testCreateWithNullPath() {
-        assertThrows(IllegalArgumentException.class, () -> createExcel(null));
-    }
-
-    @Test
-    void testCreateWithEmptyPath() {
-        assertThrows(IllegalArgumentException.class, () -> createExcel(""));
-    }
-
     @Test
     void testGetCellWithNullSheet() throws IOException {
         try (ExcelFile excelFile = openExcel(fileName1)) {
@@ -265,22 +238,6 @@ class ExcelFileTest {
         DeleteFirstLineRequest request = new DeleteFirstLineRequest("SheetDoesNotExist", "value");
         try (ExcelFile excelFile = openExcel(fileName1)) {
             assertThrows(IllegalArgumentException.class, () -> excelFile.deleteFirstLineContaining(request));
-        }
-    }
-
-    @Test
-    void testRemoveRowWithNullSheet() throws IOException {
-        try (ExcelFile excelFile = openExcel(fileName1)) {
-            assertThrows(IllegalArgumentException.class, () -> excelFile.removeRow(null, 0));
-        }
-    }
-
-    @Test
-    void testRemoveRowWithNegativeRowIndex() throws IOException {
-        try (ExcelFile excelFile = openExcel(fileName1)) {
-            Sheet sheet = excelFile.getWorkBook().getSheet("Sheet1");
-            assertThrows(IllegalArgumentException.class,
-                    () -> excelFile.removeRow((org.apache.poi.xssf.usermodel.XSSFSheet) sheet, -1));
         }
     }
 

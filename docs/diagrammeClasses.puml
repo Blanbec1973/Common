@@ -36,6 +36,16 @@ package "application.port.out" {
         +getProperty(key: String): String
     }
 
+    interface ExcelFilePort {
+        +open(path: Path): void
+        +create(path: Path): void
+        +save(): void
+        +close(): void
+        +copySheet(source: Path, target: Path): void
+        +removeRow(sheetName: String, rowIndex: int): void
+        +rowCount(sheetName: String, colNum: int): Integer
+    }
+
     interface PromptPort {
         +askYesOrNo(message: String): boolean
     }
@@ -52,9 +62,13 @@ package "application" {
 }
 
 package "application.excel" {
-    class ExcelWorkbookFactory {
-        +open(path: String): WorkbookLifecycleUseCase
-        +create(path: String): WorkbookLifecycleUseCase
+    class DefaultExcelService {
+        -excelFilePort: ExcelFilePort
+        +save(): void
+        +close(): void
+        +copySheet(source: Path, target: Path): void
+        +removeRow(sheetName: String, rowIndex: int): void
+        +rowCount(sheetName: String, colNum: int): Integer
     }
 
     class ExcelFile {
@@ -69,6 +83,23 @@ package "application.excel" {
         +copySheet(request: CopySheetRequest): Integer
         +deleteFirstLineContaining(request: DeleteFirstLineRequest): void
         +close(): void
+    }
+}
+
+package "api" {
+    interface ExcelService {
+        +save(): void
+        +close(): void
+        +copySheet(source: Path, target: Path): void
+        +removeRow(sheetName: String, rowIndex: int): void
+        +rowCount(sheetName: String, colNum: int): Integer
+    }
+}
+
+package "bootstrap" {
+    class ExcelBootstrap <<factory>> {
+        {static} +open(path: Path): ExcelService
+        {static} +createWorkbook(path: Path): ExcelService
     }
 }
 
@@ -104,6 +135,23 @@ package "infrastructure.cli" {
 }
 
 package "infrastructure.excel" {
+    class ExcelWorkbookFactory {
+        +open(path: String): WorkbookLifecycleUseCase
+        +create(path: String): WorkbookLifecycleUseCase
+    }
+
+    class PoiExcelFileAdapter {
+        -workbook: Workbook
+        -formulaEvaluator: XSSFFormulaEvaluator
+        -fileName: String
+        +open(path: Path): void
+        +create(path: Path): void
+        +save(): void
+        +close(): void
+        +copySheet(source: Path, target: Path): void
+        +removeRow(sheetName: String, rowIndex: int): void
+    }
+
     class ExcelReader {
         -workbook: Workbook
         +getCell(...): Cell
@@ -150,13 +198,18 @@ package "shared.exception" {
 WorkbookLifecycleUseCase ..|> AutoCloseable
 ExcelWorkbookFactory ..|> WorkbookFactoryUseCase
 ExcelFile ..|> WorkbookLifecycleUseCase
+DefaultExcelService ..|> ExcelService
 Parameter ..|> ParameterPort
 ParameterAdapter ..|> ConfigurationPort
+PoiExcelFileAdapter ..|> ExcelFilePort
 PromptUtil ..|> PromptPort
 ExcelWriteException --|> RuntimeException
 
 ExcelWorkbookFactory ..> ExcelFile : cree
 ExcelWorkbookFactory ..> WorkbookLifecycleUseCase : retourne
+ExcelBootstrap ..> PoiExcelFileAdapter : cree puis ouvre/cree
+ExcelBootstrap ..> DefaultExcelService : assemble
+DefaultExcelService --> ExcelFilePort : delegue
 ExcelFile *-- ExcelReader
 ExcelFile *-- ExcelWriter
 ExcelFile *-- ExcelSheetModifier

@@ -10,6 +10,7 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.heyner.common.application.model.CopySheetRequest;
 import org.heyner.common.application.model.DeleteFirstLineRequest;
 import org.heyner.common.application.port.in.WorkbookLifecycleUseCase;
+import org.heyner.common.application.port.out.SpreadSheetPort;
 import org.heyner.common.infrastructure.excel.ExcelSheetCopier;
 import org.heyner.common.infrastructure.excel.ExcelSheetModifier;
 import org.heyner.common.shared.exception.ExcelWriteException;
@@ -39,6 +40,7 @@ public class ExcelFile implements WorkbookLifecycleUseCase {
     private final XSSFFormulaEvaluator formulaEvaluator;
     private final ExcelSheetModifier sheetModifier;
     private final ExcelSheetCopier sheetCopier;
+    private final SpreadSheetPort spreadSheetPort;
 
 
     /**
@@ -48,7 +50,7 @@ public class ExcelFile implements WorkbookLifecycleUseCase {
      * @param openIfExists true pour ouvrir un fichier existant, false pour en créer un nouveau
      * @throws IOException en cas d'erreur d'E/S
      */
-    ExcelFile(String name, boolean openIfExists) throws IOException {
+    ExcelFile(String name, boolean openIfExists, SpreadSheetPort spreadSheetPort) throws IOException {
         File file = new File(name);
         if (openIfExists && file.exists()) {
             logger.info("Ouverture du fichier existant {}", name);
@@ -64,6 +66,7 @@ public class ExcelFile implements WorkbookLifecycleUseCase {
         writer = new ExcelWriter(workbook, name);
         sheetCopier = new ExcelSheetCopier();
         sheetModifier = new ExcelSheetModifier(workbook);
+        this.spreadSheetPort = spreadSheetPort;
     }
 
     /**
