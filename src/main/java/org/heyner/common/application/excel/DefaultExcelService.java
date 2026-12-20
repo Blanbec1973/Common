@@ -1,6 +1,7 @@
 package org.heyner.common.application.excel;
 
 import org.heyner.common.api.ExcelService;
+import org.heyner.common.application.model.DeleteFirstLineRequest;
 import org.heyner.common.application.port.out.ExcelFilePort;
 
 import java.io.IOException;
@@ -69,6 +70,29 @@ public final class DefaultExcelService implements ExcelService {
             throw new IllegalArgumentException("Le numéro de ligne doit être positif ou nul");
         }
         return excelFilePort.getCellValue(sheetName, colNum, rowNum);
+    }
+
+    @Override
+    public void deleteFirstLineContaining(DeleteFirstLineRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("La requête ne peut pas être null");
+        }
+        if (request.sheetName() == null || request.sheetName().trim().isEmpty()) {
+            throw new IllegalArgumentException("Le nom de la feuille ne peut pas être null ou vide");
+        }
+        if (request.searchValue() == null || request.searchValue().trim().isEmpty()) {
+            throw new IllegalArgumentException("La valeur de recherche ne peut pas être null ou vide");
+        }
+
+        excelFilePort.deleteFirstLineContaining(request);
+    }
+
+    @Override
+    public void createSheet(String sheetName) {
+        if (sheetName == null || sheetName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Le nom de la feuille ne peut pas être null ou vide");
+        }
+        excelFilePort.createSheet(sheetName);
     }
 }
     

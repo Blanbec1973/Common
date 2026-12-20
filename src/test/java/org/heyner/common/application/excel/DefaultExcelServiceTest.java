@@ -1,6 +1,7 @@
 package org.heyner.common.application.excel;
 
 import org.heyner.common.application.port.out.ExcelFilePort;
+import org.heyner.common.application.model.DeleteFirstLineRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
@@ -10,6 +11,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -121,15 +123,72 @@ class DefaultExcelServiceTest {
         assertEquals(2, port.rowIndex);
     }
 
+    @Test
+    void deleteFirstLineContainingRejectsNullRequestBeforeCallingPort() {
+        RecordingExcelFilePort port = new RecordingExcelFilePort();
+        DefaultExcelService service = new DefaultExcelService(port);
+
+        assertThrows(IllegalArgumentException.class, () -> service.deleteFirstLineContaining(null));
+        assertFalse(port.deleteFirstLineContainingCalled);
+    }
+
+    @Test
+    void deleteFirstLineContainingRejectsBlankSearchValueBeforeCallingPort() {
+        RecordingExcelFilePort port = new RecordingExcelFilePort();
+        DefaultExcelService service = new DefaultExcelService(port);
+        DeleteFirstLineRequest request = new DeleteFirstLineRequest("Data", "  ");
+
+        assertThrows(IllegalArgumentException.class, () -> service.deleteFirstLineContaining(request));
+        assertFalse(port.deleteFirstLineContainingCalled);
+    }
+
+    @Test
+    void deleteFirstLineContainingDelegatesValidRequestToPort() {
+        RecordingExcelFilePort port = new RecordingExcelFilePort();
+        DefaultExcelService service = new DefaultExcelService(port);
+        DeleteFirstLineRequest request = new DeleteFirstLineRequest("Data", "header");
+
+        service.deleteFirstLineContaining(request);
+
+        assertTrue(port.deleteFirstLineContainingCalled);
+        assertSame(request, port.deleteFirstLineRequest);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "  "})
+    void createSheetRejectsNullOrBlankNameBeforeCallingPort(String sheetName) {
+        RecordingExcelFilePort port = new RecordingExcelFilePort();
+        DefaultExcelService service = new DefaultExcelService(port);
+
+        assertThrows(IllegalArgumentException.class, () -> service.createSheet(sheetName));
+        assertFalse(port.createSheetCalled);
+    }
+
+    @Test
+    void createSheetDelegatesNameToPort() {
+        RecordingExcelFilePort port = new RecordingExcelFilePort();
+        DefaultExcelService service = new DefaultExcelService(port);
+
+        service.createSheet("Data");
+
+        assertTrue(port.createSheetCalled);
+        assertEquals("Data", port.createdSheetName);
+    }
+
     private static final class RecordingExcelFilePort implements ExcelFilePort {
         private boolean rowCountCalled;
         private boolean getCellValueByAddressCalled;
         private boolean getCellValueByCoordinatesCalled;
+        private boolean deleteFirstLineContainingCalled;
+        private boolean createSheetCalled;
         private String sheetName;
         private String address;
+        private String createdSheetName;
         private int columnIndex;
         private int rowIndex;
         private Integer rowCountResult;
+        private DeleteFirstLineRequest deleteFirstLineRequest;
 
         @Override
         public void open(Path path) {
@@ -164,6 +223,12 @@ class DefaultExcelServiceTest {
         }
 
         @Override
+        public void deleteFirstLineContaining(DeleteFirstLineRequest request) {
+            deleteFirstLineContainingCalled = true;
+            deleteFirstLineRequest = request;
+        }
+
+        @Override
         public String getCellValue(String sheetName, String address) {
             getCellValueByAddressCalled = true;
             this.sheetName = sheetName;
@@ -178,6 +243,12 @@ class DefaultExcelServiceTest {
             columnIndex = colNum;
             rowIndex = rowNum;
             return "cell value";
+        }
+
+        @Override
+        public void createSheet(String sheetName) {
+            createSheetCalled = true;
+            createdSheetName = sheetName;
         }
     }
 }

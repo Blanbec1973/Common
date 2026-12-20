@@ -2,6 +2,7 @@ package org.heyner.common.infrastructure.excel;
 
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.heyner.common.application.model.DeleteFirstLineRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -51,6 +52,41 @@ class PoiExcelFileAdapterTest {
         try (XSSFWorkbook workbook = new XSSFWorkbook(path.toFile())) {
             assertEquals(0, workbook.getNumberOfSheets());
         }
+    }
+
+    @Test
+    void createSheetAddsSheetToWorkbookAndSavesIt() throws Exception {
+        Path path = tempDir.resolve("create-sheet.xlsx");
+
+        try (PoiExcelFileAdapter adapter = new PoiExcelFileAdapter()) {
+            adapter.create(path);
+            adapter.createSheet("Data");
+            adapter.save();
+        }
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook(path.toFile())) {
+            assertEquals(1, workbook.getNumberOfSheets());
+            assertEquals("Data", workbook.getSheetAt(0).getSheetName());
+        }
+    }
+
+    @Test
+    void createSheetRejectsDuplicateName() throws IOException {
+        Path path = tempDir.resolve("duplicate-sheet.xlsx");
+
+        try (PoiExcelFileAdapter adapter = new PoiExcelFileAdapter()) {
+            adapter.create(path);
+            adapter.createSheet("Data");
+
+            assertThrows(IllegalArgumentException.class, () -> adapter.createSheet("Data"));
+        }
+    }
+
+    @Test
+    void createSheetRejectsCallWhenWorkbookIsNotOpen() {
+        PoiExcelFileAdapter adapter = new PoiExcelFileAdapter();
+
+        assertThrows(IllegalStateException.class, () -> adapter.createSheet("Data"));
     }
 
     @ParameterizedTest
@@ -143,6 +179,61 @@ class PoiExcelFileAdapterTest {
     void removeRowRejectsNullOrBlankSheetName(String sheetName) {
         PoiExcelFileAdapter adapter = new PoiExcelFileAdapter();
         assertThrows(IllegalArgumentException.class, () -> adapter.removeRow(sheetName, 0));
+    }
+
+    @Test
+    void deleteFirstLineContainingDeletesMatchingFirstRowAndSavesChange() throws Exception {
+        Path path = tempDir.resolve("delete-first-line.xlsx");
+        createWorkbookFixture(path, "header", "first data row", "second data row");
+
+        try (PoiExcelFileAdapter adapter = new PoiExcelFileAdapter()) {
+            adapter.open(path);
+            adapter.deleteFirstLineContaining(new DeleteFirstLineRequest("Data", "header"));
+            adapter.save();
+        }
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook(path.toFile())) {
+            assertEquals("first data row", workbook.getSheet("Data").getRow(0).getCell(0).getStringCellValue());
+            assertEquals("second data row", workbook.getSheet("Data").getRow(1).getCell(0).getStringCellValue());
+            assertNull(workbook.getSheet("Data").getRow(2));
+        }
+    }
+
+    @Test
+    void deleteFirstLineContainingLeavesFirstRowWhenSearchValueDoesNotMatch() throws Exception {
+        Path path = tempDir.resolve("delete-first-line-no-match.xlsx");
+        createWorkbookFixture(path, "not the header", "first data row");
+
+        try (PoiExcelFileAdapter adapter = new PoiExcelFileAdapter()) {
+            adapter.open(path);
+            adapter.deleteFirstLineContaining(new DeleteFirstLineRequest("Data", "header"));
+            adapter.save();
+        }
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook(path.toFile())) {
+            assertEquals("not the header", workbook.getSheet("Data").getRow(0).getCell(0).getStringCellValue());
+            assertEquals("first data row", workbook.getSheet("Data").getRow(1).getCell(0).getStringCellValue());
+        }
+    }
+
+    @Test
+    void deleteFirstLineContainingRejectsMissingSheet() throws IOException {
+        Path path = tempDir.resolve("delete-first-line-missing-sheet.xlsx");
+        createWorkbookFixture(path, "header");
+
+        try (PoiExcelFileAdapter adapter = new PoiExcelFileAdapter()) {
+            adapter.open(path);
+            assertThrows(IllegalArgumentException.class,
+                    () -> adapter.deleteFirstLineContaining(new DeleteFirstLineRequest("Missing", "header")));
+        }
+    }
+
+    @Test
+    void deleteFirstLineContainingRejectsCallWhenWorkbookIsNotOpen() {
+        PoiExcelFileAdapter adapter = new PoiExcelFileAdapter();
+
+        assertThrows(IllegalStateException.class,
+                () -> adapter.deleteFirstLineContaining(new DeleteFirstLineRequest("Data", "header")));
     }
 
     @Test

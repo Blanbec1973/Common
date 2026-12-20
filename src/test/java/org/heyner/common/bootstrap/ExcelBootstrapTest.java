@@ -2,6 +2,7 @@ package org.heyner.common.bootstrap;
 
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.heyner.common.api.ExcelService;
+import org.heyner.common.application.model.DeleteFirstLineRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -11,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -50,6 +52,21 @@ class ExcelBootstrapTest {
     }
 
     @Test
+    void createSheetIsAvailableThroughPublicService() throws Exception {
+        Path path = tempDir.resolve("create-sheet.xlsx");
+
+        try (ExcelService excel = ExcelBootstrap.createWorkbook(path)) {
+            excel.createSheet("Data");
+            excel.save();
+        }
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook(path.toFile())) {
+            assertEquals(1, workbook.getNumberOfSheets());
+            assertEquals("Data", workbook.getSheetAt(0).getSheetName());
+        }
+    }
+
+    @Test
     void createWorkbookRejectsExistingFile() throws IOException {
         Path path = tempDir.resolve("existing.xlsx");
         Files.createFile(path);
@@ -75,6 +92,27 @@ class ExcelBootstrapTest {
 
         try (XSSFWorkbook workbook = new XSSFWorkbook(path.toFile())) {
             assertEquals("last", workbook.getSheet("Data").getRow(1).getCell(0).getStringCellValue());
+        }
+    }
+
+    @Test
+    void deleteFirstLineContainingIsAvailableThroughPublicService() throws Exception {
+        Path path = tempDir.resolve("delete-first-line.xlsx");
+        try (XSSFWorkbook workbook = new XSSFWorkbook();
+             OutputStream outputStream = Files.newOutputStream(path)) {
+            workbook.createSheet("Data").createRow(0).createCell(0).setCellValue("header");
+            workbook.getSheet("Data").createRow(1).createCell(0).setCellValue("first data row");
+            workbook.write(outputStream);
+        }
+
+        try (ExcelService excel = ExcelBootstrap.open(path)) {
+            excel.deleteFirstLineContaining(new DeleteFirstLineRequest("Data", "header"));
+            excel.save();
+        }
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook(path.toFile())) {
+            assertEquals("first data row", workbook.getSheet("Data").getRow(0).getCell(0).getStringCellValue());
+            assertNull(workbook.getSheet("Data").getRow(1));
         }
     }
 

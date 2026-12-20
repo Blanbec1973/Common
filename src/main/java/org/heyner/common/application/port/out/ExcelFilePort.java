@@ -3,6 +3,8 @@ package org.heyner.common.application.port.out;
 import java.io.IOException;
 import java.nio.file.Path;
 
+import org.heyner.common.application.model.DeleteFirstLineRequest;
+
 /**
  * ExcelFilePort
  */
@@ -19,6 +21,6 @@ public interface ExcelFilePort extends AutoCloseable {
     
     void copySheet(Path source, Path target);
     void removeRow(String sheetName, int rowIndex);
-    
-    
+    void deleteFirstLineContaining(DeleteFirstLineRequest request);
+    void createSheet(String sheetName);
 }

@@ -9,7 +9,6 @@ import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.heyner.common.application.model.CopySheetRequest;
 import org.heyner.common.application.model.DeleteFirstLineRequest;
-import org.heyner.common.application.port.in.WorkbookLifecycleUseCase;
 import org.heyner.common.application.port.out.SpreadSheetPort;
 import org.heyner.common.infrastructure.excel.ExcelSheetCopier;
 import org.heyner.common.infrastructure.excel.ExcelSheetModifier;
@@ -32,7 +31,7 @@ import java.io.IOException;
  * @since 3.0
  */
 @SuppressWarnings("unused")
-public class ExcelFile implements WorkbookLifecycleUseCase {
+public class ExcelFile implements AutoCloseable {
     private static final Logger logger = LogManager.getLogger(ExcelFile.class);
     private final Workbook workbook;
     private final ExcelReader reader;
@@ -252,7 +251,6 @@ public class ExcelFile implements WorkbookLifecycleUseCase {
      * Ferme le fichier Excel et libère les ressources.
      *
      */
-    @Override
     public void close() throws IOException {
         workbook.close();
     }

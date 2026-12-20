@@ -6,6 +6,7 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFFormulaEvaluator;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.heyner.common.application.model.DeleteFirstLineRequest;
 import org.heyner.common.application.port.out.ExcelFilePort;
 import org.heyner.common.shared.exception.ExcelWriteException;
 
@@ -134,5 +135,30 @@ public final class PoiExcelFileAdapter implements ExcelFilePort {
             throw new IllegalStateException("Aucun classeur n'est ouvert");
         }
         return reader.getCellValue(sheetName, colNum, rowNum);
+    }
+
+    @Override
+    public void deleteFirstLineContaining(DeleteFirstLineRequest request) {
+        if (workbook == null) {
+            throw new IllegalStateException("Aucun classeur n'est ouvert");
+        }
+
+        XSSFSheet sheet = (XSSFSheet) workbook.getSheet(request.sheetName());
+        if (sheet == null) {
+            throw new IllegalArgumentException("La feuille n'existe pas : " + request.sheetName());
+        }
+
+        sheetModifier.deleteFirstLineContaining(request);
+    }
+
+    @Override
+    public void createSheet(String sheetName) {
+        if (workbook == null) {
+            throw new IllegalStateException("Aucun classeur n'est ouvert");
+        }
+        if (workbook.getSheet(sheetName) != null) {
+            throw new IllegalArgumentException("La feuille existe déjà : " + sheetName);
+        }
+        workbook.createSheet(sheetName);
     }
 }
